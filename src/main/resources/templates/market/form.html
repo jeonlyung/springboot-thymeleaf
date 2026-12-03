@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${itemId != null} ? '판매글 수정' : '내 물건 팔기'">내 물건 팔기</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/market.css}">
+    </th:block>
+</head>
+<body>
+<!-- 판매글 쓰기/수정 (당근 방식, 사진 최대 10장 · 첫 장이 대표) -->
+<div layout:fragment="content">
+    <div class="mkt-page form">
+        <h1 class="mkt-h1" th:text="${itemId != null} ? '판매글 수정' : '내 물건 팔기'">내 물건 팔기</h1>
+        <div class="mkt-alert" th:if="${error != null}" th:text="${error}" role="alert">오류</div>
+
+        <form class="mkt-form" method="post" enctype="multipart/form-data" th:object="${form}"
+              th:action="${itemId != null} ? @{/market/items/{id}/edit(id=${itemId})} : @{/market/write}">
+
+            <!-- 사진 -->
+            <div class="mkt-photos" data-max="10" aria-label="사진">
+                <label class="mkt-photo-add">
+                    <i class="fas fa-camera"></i>
+                    <span data-photo-count>0/10</span>
+                    <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden>
+                </label>
+                <div class="mkt-photo" th:each="img, st : ${images}">
+                    <img th:src="@{/files/{id}(id=${img.fileId})}" alt="">
+                    <input type="hidden" name="keepFileIds" th:value="${img.fileId}">
+                    <button type="button" class="mkt-photo-remove" aria-label="사진 빼기">✕</button>
+                </div>
+            </div>
+            <p class="mkt-hint">첫 번째 사진이 대표 사진이 돼요. JPG·PNG·GIF·WEBP, 1장당 10MB까지</p>
+
+            <label class="mkt-field">
+                <span>제목</span>
+                <input type="text" th:field="*{title}" minlength="2" maxlength="60" required placeholder="예: 소형견 하네스 S사이즈 (한 번 사용)">
+            </label>
+
+            <label class="mkt-field">
+                <span>카테고리</span>
+                <select th:field="*{ctgyCd}" required>
+                    <option th:each="c : ${categories}" th:value="${c.code}" th:text="${c.emoji + ' ' + c.label}">기타</option>
+                </select>
+            </label>
+
+            <fieldset class="mkt-field">
+                <legend>거래 방식</legend>
+                <div class="mkt-toggle">
+                    <label><input type="radio" name="share" value="false" th:checked="${!form.share}"><span>판매하기</span></label>
+                    <label><input type="radio" name="share" value="true" th:checked="${form.share}"><span>나눔하기</span></label>
+                </div>
+                <div class="mkt-price" id="mktPriceWrap">
+                    <span class="mkt-won">₩</span>
+                    <input type="text" th:field="*{price}" inputmode="numeric" placeholder="가격을 입력해 주세요" maxlength="13" autocomplete="off">
+                </div>
+                <label class="mkt-check" id="mktOfferWrap"><input type="checkbox" th:field="*{priceOffer}"> 가격 제안 받기</label>
+            </fieldset>
+
+            <label class="mkt-field">
+                <span>자세한 설명</span>
+                <textarea th:field="*{cnts}" rows="8" maxlength="5000" required
+                          placeholder="구매 시기, 사용 기간, 사이즈, 상태(오염·파손 여부)를 적어 주세요.&#10;반려동물 사료·약품은 유통기한과 개봉 여부를 꼭 적어 주세요."></textarea>
+            </label>
+
+            <label class="mkt-field">
+                <span>거래 희망 동네</span>
+                <input type="text" th:field="*{regionNm}" maxlength="50" required placeholder="예: 서울 강남구 역삼동">
+            </label>
+
+            <div class="mkt-form-actions">
+                <a th:href="${itemId != null} ? @{/market/items/{id}(id=${itemId})} : @{/market}" class="mkt-btn mkt-btn-ghost">취소</a>
+                <button type="submit" class="mkt-btn mkt-btn-primary" th:text="${itemId != null} ? '수정 완료' : '작성 완료'">작성 완료</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/market.js}" defer></script>
+</th:block>
+</body>
+</html>

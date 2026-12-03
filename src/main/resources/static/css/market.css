@@ -1,0 +1,784 @@
+/* 중고장터 (당근 방식). 모바일 우선: 좁으면 한 줄 카드 + 하단 탭바, 넓으면 격자 카드 + 상단 탭 */
+
+/* 이 화면들에서는 우하단 챗봇 버튼을 숨긴다 (글쓰기 버튼·채팅 입력과 겹침) */
+body:has(.mkt-page) #chatbotOpenButton,
+body:has(.mkt-chat) #chatbotOpenButton { display: none !important; }
+
+.mkt-page {
+    --mkt-orange: #FF7E36;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1rem 1.25rem 3rem;
+}
+
+.mkt-page.detail, .mkt-page.form { max-width: 960px; }
+
+.mkt-h1 { font-size: clamp(1.3rem, 4vw, 1.6rem); font-weight: 800; margin: 0.5rem 0 1rem; }
+
+.mkt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mkt-btn:disabled { opacity: 0.45; cursor: default; }
+.mkt-btn-primary { background: var(--mkt-orange, #FF7E36); color: #fff; }
+.mkt-btn-primary:hover:not(:disabled) { background: #F26A1B; }
+.mkt-btn-dark { background: #212529; color: #fff; }
+.mkt-btn-ghost { background: #fff; border-color: #E5E8EB; color: #212529; }
+.mkt-btn-danger { background: #fff; border-color: #F5C2BE; color: #D32F2F; }
+
+/* ── 탭 (넓은 화면: 상단 / 좁은 화면: 하단 고정) ── */
+.mkt-tabbar {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    margin-bottom: 1rem;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--shadow-sm);
+}
+
+.mkt-tabbar a {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    border-radius: 10px;
+    color: #6B7684;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.mkt-tabbar a.active { background: #FFF1E8; color: var(--mkt-orange, #FF7E36); }
+.mkt-tab-icon { position: relative; display: inline-flex; }
+
+.mkt-dot {
+    position: absolute;
+    top: -8px;
+    right: -12px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #F03E3E;
+    color: #fff;
+    font-size: 0.68rem;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* ── 필터 ── */
+.mkt-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.mkt-region, .mkt-q {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 44px;
+    padding: 0 0.85rem;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #E5E8EB;
+    color: #8B95A1;
+}
+
+.mkt-region { flex: 0 1 220px; }
+.mkt-q { flex: 1 1 260px; }
+
+.mkt-region input, .mkt-q input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 0.92rem;
+    color: #212529;
+}
+
+.mkt-onsale {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #4E5968;
+    cursor: pointer;
+}
+
+.mkt-onsale input { accent-color: var(--mkt-orange, #FF7E36); width: 18px; height: 18px; }
+
+.mkt-myregion { margin-top: 0.5rem; font-size: 0.85rem; }
+.mkt-myregion a { color: var(--mkt-orange, #FF7E36); font-weight: 600; text-decoration: none; }
+
+.mkt-cats {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    margin: 0.85rem 0 0.5rem;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+}
+
+.mkt-cats::-webkit-scrollbar { display: none; }
+
+.mkt-cats a {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #E5E8EB;
+    color: #4E5968;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.mkt-cats a.active { background: #212529; border-color: #212529; color: #fff; }
+
+/* ── 상품 목록: 좁으면 한 줄형(당근 앱), 넓으면 격자 ── */
+.mkt-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.25rem 1rem;
+    margin-top: 0.75rem;
+}
+
+.mkt-card a { display: block; color: inherit; text-decoration: none; }
+
+.mkt-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #F2F4F6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ctext x='20' y='27' font-size='20' text-anchor='middle'%3E%F0%9F%A5%95%3C/text%3E%3C/svg%3E") center no-repeat;
+}
+
+.mkt-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; }
+.mkt-card a:hover .mkt-thumb img { transform: scale(1.03); }
+
+.mkt-thumb-sold {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-weight: 800;
+}
+
+.mkt-info { padding-top: 0.6rem; }
+
+.mkt-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    word-break: break-all;
+}
+
+.mkt-card-sub { margin-top: 0.15rem; color: #8B95A1; font-size: 0.8rem; }
+
+.mkt-card-price {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+    font-weight: 800;
+    font-size: 0.98rem;
+}
+
+.mkt-card-cnt {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    min-height: 1.1rem;
+    color: #8B95A1;
+    font-size: 0.8rem;
+}
+
+.mkt-card.sold .mkt-card-title, .mkt-card.sold .mkt-card-price { color: #8B95A1; }
+
+.mkt-badge {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.mkt-badge.reserved { background: #E3FAFC; color: #0C8599; }
+.mkt-badge.sold { background: #F1F3F5; color: #495057; }
+.mkt-badge.sale { background: #FFF1E8; color: #E8590C; }
+
+.mkt-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 1.25rem;
+    border: 1px solid #E5E8EB;
+    border-radius: 12px;
+    background: #fff;
+    color: #4E5968;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mkt-empty { text-align: center; color: #6B7684; padding: 3rem 1rem; }
+.mkt-empty-emoji { font-size: 3rem; margin-bottom: 0.5rem; }
+.mkt-empty .mkt-btn { margin-top: 1rem; }
+
+/* 글쓰기 떠 있는 버튼 */
+.mkt-fab {
+    position: fixed;
+    z-index: 900;
+    right: 1.25rem;
+    bottom: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 52px;
+    padding: 0 1.3rem;
+    border-radius: 999px;
+    background: var(--mkt-orange, #FF7E36);
+    color: #fff;
+    font-weight: 800;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(255, 126, 54, 0.45);
+}
+
+.mkt-subtabs { display: flex; gap: 1.25rem; border-bottom: 1px solid #E5E8EB; margin-bottom: 0.5rem; }
+.mkt-subtabs a { padding: 0.6rem 0; color: #8B95A1; font-weight: 700; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mkt-subtabs a.active { color: #212529; border-color: #212529; }
+
+/* ── 상세 ── */
+.mkt-back { display: inline-flex; align-items: center; gap: 0.4rem; color: #4E5968; font-weight: 600; text-decoration: none; margin-bottom: 0.75rem; }
+
+.mkt-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+}
+
+.mkt-gallery {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #F2F4F6;
+}
+
+.mkt-slides {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    aspect-ratio: 1;
+}
+
+.mkt-slides::-webkit-scrollbar { display: none; }
+
+.mkt-slides img {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scroll-snap-align: center;
+}
+
+.mkt-slide-count {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 0.8rem;
+}
+
+.mkt-slide-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: #212529;
+    cursor: pointer;
+}
+
+.mkt-slide-btn.prev { left: 0.6rem; }
+.mkt-slide-btn.next { right: 0.6rem; }
+
+.mkt-gallery-sold {
+    position: absolute;
+    left: 0.75rem;
+    top: 0.75rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-weight: 800;
+}
+
+.mkt-seller {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #EEF0F2;
+}
+
+.mkt-seller p { color: #6B7684; font-size: 0.85rem; }
+
+.mkt-avatar {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FF9F5A, #FF7E36);
+    color: #fff;
+    font-weight: 800;
+}
+
+.mkt-status-line { margin-top: 1rem; }
+.mkt-detail-title { font-size: clamp(1.2rem, 3.5vw, 1.45rem); margin-top: 0.75rem; line-height: 1.4; word-break: break-word; }
+.mkt-detail-sub { color: #8B95A1; font-size: 0.85rem; margin-top: 0.25rem; }
+.mkt-detail-sub a { color: #8B95A1; text-decoration: underline; }
+
+.mkt-detail-text {
+    margin: 1rem 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.75;
+}
+
+.mkt-detail-cnt { color: #8B95A1; font-size: 0.85rem; }
+
+.mkt-owner {
+    margin-top: 1.25rem;
+    padding: 1rem;
+    border-radius: 14px;
+    background: #F8F9FA;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.mkt-status-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.mkt-status-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; font-weight: 700; color: #4E5968; }
+
+.mkt-status-form select, .mkt-form select {
+    height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid #E5E8EB;
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+}
+
+.mkt-owner-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.mkt-owner-actions form { margin: 0; }
+
+.mkt-others { margin-top: 2rem; }
+.mkt-others h2 { font-size: 1.05rem; margin-bottom: 0.75rem; }
+
+.mkt-others-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+.mkt-other { color: inherit; text-decoration: none; }
+.mkt-other .mkt-card-title { margin-top: 0.4rem; font-size: 0.88rem; }
+
+/* 아래 고정 구매 바 */
+.mkt-buybar {
+    position: sticky;
+    bottom: 0;
+    z-index: 800;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 1.5rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #EEF0F2;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.mkt-buybar form { margin: 0; }
+
+.mkt-like {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: none;
+    border-right: 1px solid #EEF0F2;
+    background: none;
+    font-size: 1.35rem;
+    color: #8B95A1;
+    cursor: pointer;
+}
+
+.mkt-like.on { color: #F03E3E; }
+
+.mkt-buybar-price { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mkt-buybar-price strong { font-size: 1.1rem; }
+.mkt-buybar-price small { color: #8B95A1; }
+
+/* ── 글쓰기 ── */
+.mkt-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.5rem;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow-sm);
+}
+
+.mkt-field { display: flex; flex-direction: column; gap: 0.45rem; border: none; padding: 0; margin: 0; }
+.mkt-field > span, .mkt-field legend { font-weight: 700; font-size: 0.92rem; margin-bottom: 0.45rem; }
+.mkt-field > span { margin-bottom: 0; }
+
+.mkt-form input[type="text"], .mkt-form textarea {
+    width: 100%;
+    border: 1px solid #E5E8EB;
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    font: inherit;
+    font-size: 0.95rem;
+    background: #fff;
+}
+
+.mkt-form input:focus, .mkt-form textarea:focus, .mkt-form select:focus { outline: none; border-color: var(--mkt-orange, #FF7E36); }
+
+.mkt-toggle { display: flex; gap: 0.5rem; }
+.mkt-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+
+.mkt-toggle span {
+    display: inline-block;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    border: 1px solid #E5E8EB;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.mkt-toggle input:checked + span { background: #212529; border-color: #212529; color: #fff; }
+.mkt-toggle input:focus-visible + span { outline: 3px solid rgba(255, 126, 54, 0.45); }
+
+.mkt-price { position: relative; margin-top: 0.5rem; }
+.mkt-won { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: #8B95A1; }
+.mkt-price input { padding-left: 2rem !important; }
+.mkt-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; margin-top: 0.4rem; }
+.mkt-check input { accent-color: var(--mkt-orange, #FF7E36); width: 18px; height: 18px; }
+
+.mkt-photos {
+    display: flex;
+    gap: 0.6rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+}
+
+.mkt-photo, .mkt-photo-add {
+    position: relative;
+    flex: 0 0 84px;
+    height: 84px;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.mkt-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 첫 사진 = 대표 */
+.mkt-photo-add + .mkt-photo::after {
+    content: '대표 사진';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.15rem 0;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.68rem;
+    text-align: center;
+}
+
+.mkt-photo-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.mkt-photo-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 1.5px solid #E5E8EB;
+    color: #8B95A1;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.mkt-photo-add i { font-size: 1.35rem; }
+.mkt-hint { color: #8B95A1; font-size: 0.8rem; margin-top: -0.5rem; }
+.mkt-form-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+.mkt-alert {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    background: #FDECEA;
+    color: #C62828;
+    font-weight: 600;
+}
+
+/* ── 채팅 목록 ── */
+.mkt-rooms { list-style: none; background: #fff; border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.mkt-rooms li + li { border-top: 1px solid #F1F3F5; }
+
+.mkt-room {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.mkt-room:hover { background: #FAFBFC; }
+.mkt-room-main { flex: 1; min-width: 0; }
+.mkt-room-top { display: flex; align-items: baseline; gap: 0.4rem; }
+.mkt-room-top small { color: #8B95A1; font-size: 0.78rem; }
+.mkt-room-msg { color: #4E5968; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mkt-unread {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--mkt-orange, #FF7E36);
+    color: #fff;
+    font-size: 0.72rem;
+    line-height: 20px;
+    text-align: center;
+}
+
+.mkt-room-thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+
+/* ── 채팅방 ── */
+.mkt-chat {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 760px;
+    height: calc(100vh - var(--nav-h, 76px));
+    height: calc(100dvh - var(--nav-h, 76px));
+    margin: 0 auto;
+    background: #fff;
+}
+
+body:has(.mkt-chat) footer { display: none !important; }
+
+.mkt-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #F1F3F5;
+}
+
+.mkt-chat-head small { color: #8B95A1; }
+.mkt-chat-back { color: #212529; padding: 0.25rem 0.5rem 0.25rem 0; }
+
+.mkt-chat-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #F1F3F5;
+    color: inherit;
+    text-decoration: none;
+    font-size: 0.88rem;
+}
+
+.mkt-chat-item img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.mkt-chat-item p { display: flex; gap: 0.35rem; align-items: center; }
+
+.mkt-chat-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: #FAFBFC;
+}
+
+.mkt-chat-notice {
+    align-self: center;
+    max-width: 90%;
+    padding: 0.45rem 0.8rem;
+    border-radius: 10px;
+    background: #F1F3F5;
+    color: #6B7684;
+    font-size: 0.78rem;
+    text-align: center;
+}
+
+.mkt-msg {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.35rem;
+    max-width: 78%;
+}
+
+.mkt-msg.mine { align-self: flex-end; flex-direction: row-reverse; }
+
+.mkt-bubble {
+    padding: 0.55rem 0.85rem;
+    border-radius: 16px 16px 16px 4px;
+    background: #fff;
+    border: 1px solid #EEF0F2;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.93rem;
+    line-height: 1.5;
+}
+
+.mkt-msg.mine .mkt-bubble { background: var(--mkt-orange, #FF7E36); border-color: transparent; color: #fff; border-radius: 16px 16px 4px 16px; }
+.mkt-msg-time { flex-shrink: 0; color: #ADB5BD; font-size: 0.7rem; }
+
+.mkt-chat-form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    border-top: 1px solid #F1F3F5;
+}
+
+.mkt-chat-form textarea {
+    flex: 1;
+    max-height: 7rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid #E5E8EB;
+    border-radius: 20px;
+    background: #F8F9FA;
+    font: inherit;
+    resize: none;
+    outline: none;
+}
+
+.mkt-chat-form button {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--mkt-orange, #FF7E36);
+    color: #fff;
+    cursor: pointer;
+}
+
+.mkt-chat-form button:disabled { opacity: 0.5; }
+
+/* ── 좁은 화면 (당근 앱처럼) ── */
+@media (max-width: 760px) {
+    .mkt-page { padding: 0.75rem 0.875rem calc(5.5rem + env(safe-area-inset-bottom)); }
+
+    /* 탭바를 화면 아래에 고정 */
+    .mkt-tabbar {
+        position: fixed;
+        z-index: 950;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        padding: 0.3rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom));
+        border-radius: 0;
+        border-top: 1px solid #EEF0F2;
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .mkt-tabbar a { flex-direction: column; gap: 0.15rem; min-height: 52px; font-size: 0.7rem; background: none !important; }
+    .mkt-tabbar a i { font-size: 1.15rem; }
+    .mkt-fab { bottom: calc(4.75rem + env(safe-area-inset-bottom)); right: 1rem; height: 48px; }
+
+    /* 동네 → [검색어 + 검색 버튼] → 거래 가능만, 세 줄로 정리 */
+    .mkt-region { flex: 1 1 100%; order: 1; }
+    .mkt-q { flex: 1 1 0; min-width: 0; order: 2; }
+    .mkt-filter .mkt-btn { order: 3; flex: 0 0 auto; min-height: 44px; }
+    .mkt-onsale { order: 4; flex: 1 1 100%; }
+
+    /* 떠 있는 글쓰기 버튼·하단 탭바에 푸터 내용이 가리지 않게 */
+    body:has(.mkt-page) footer { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+
+    /* 목록: 왼쪽 사진 + 오른쪽 정보 한 줄형 */
+    .mkt-list { grid-template-columns: 1fr; gap: 0; }
+    .mkt-card + .mkt-card { border-top: 1px solid #F1F3F5; }
+    .mkt-card a { display: flex; gap: 0.9rem; padding: 0.9rem 0; }
+    .mkt-card .mkt-thumb { flex: 0 0 108px; width: 108px; height: 108px; }
+    .mkt-info { flex: 1; min-width: 0; padding-top: 0.1rem; display: flex; flex-direction: column; }
+    .mkt-card-cnt { margin-top: auto; }
+
+    .mkt-detail-grid { grid-template-columns: 1fr; gap: 1rem; }
+    .mkt-page.detail { padding-bottom: 1rem; }
+    .mkt-page.detail .mkt-gallery { margin: 0 -0.875rem; border-radius: 0; }
+    .mkt-others-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mkt-buybar { margin-left: -0.875rem; margin-right: -0.875rem; border-radius: 0; }
+
+    .mkt-form { padding: 1.1rem; }
+    .mkt-form-actions .mkt-btn { flex: 1; }
+    .mkt-chat { height: calc(100dvh - var(--nav-h, 64px)); }
+}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${d.item.title}">상품</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/market.css}">
+    </th:block>
+</head>
+<body>
+<!-- 상품 상세 (당근 방식): 사진 넘기기 · 판매자 · 설명 · 관심/채팅 · 판매자 관리 (MarketController.detail) -->
+<div layout:fragment="content" th:with="it=${d.item}">
+    <div class="mkt-page detail">
+        <div class="mkt-toast" th:if="${toast != null}" th:text="${toast}" role="status"></div>
+
+        <a th:href="@{/market}" class="mkt-back"><i class="fas fa-chevron-left"></i> 중고장터</a>
+
+        <div class="mkt-detail-grid">
+            <!-- 사진 (옆으로 넘기기) -->
+            <section class="mkt-gallery" aria-label="상품 사진">
+                <div class="mkt-slides" id="mktSlides">
+                    <img th:each="img, st : ${d.images}" th:src="@{/files/{id}(id=${img.fileId})}"
+                         th:alt="${it.title + ' 사진 ' + st.count}" th:attr="loading=${st.first ? 'eager' : 'lazy'}">
+                </div>
+                <span class="mkt-slide-count" th:if="${d.images.size() > 1}"><b id="mktSlideNo">1</b> / <th:block th:text="${d.images.size()}">3</th:block></span>
+                <button type="button" class="mkt-slide-btn prev" th:if="${d.images.size() > 1}" aria-label="이전 사진"><i class="fas fa-chevron-left"></i></button>
+                <button type="button" class="mkt-slide-btn next" th:if="${d.images.size() > 1}" aria-label="다음 사진"><i class="fas fa-chevron-right"></i></button>
+                <span th:if="${it.sold}" class="mkt-gallery-sold">거래완료</span>
+            </section>
+
+            <section class="mkt-detail-body">
+                <!-- 판매자 -->
+                <div class="mkt-seller">
+                    <span class="mkt-avatar" th:text="${#strings.substring(it.sellerNm, 0, 1)}">판</span>
+                    <div>
+                        <strong th:text="${it.sellerNm}">판매자</strong>
+                        <p th:text="${it.regionNm}">서울 강남구 역삼동</p>
+                    </div>
+                </div>
+
+                <div class="mkt-status-line" th:if="${it.reserved or it.sold}">
+                    <span class="mkt-badge reserved" th:if="${it.reserved}">예약중</span>
+                    <span class="mkt-badge sold" th:if="${it.sold}">거래완료</span>
+                </div>
+                <h1 class="mkt-detail-title" th:text="${it.title}">상품 제목</h1>
+                <p class="mkt-detail-sub">
+                    <a th:href="@{/market(ctgy=${it.ctgyCd})}" th:text="${it.categoryLabel}">카테고리</a>
+                    · <span th:text="${it.bumped ? '끌올 ' + it.timeAgo : it.timeAgo}">3분 전</span>
+                </p>
+                <div class="mkt-detail-text" th:text="${it.cnts}">설명</div>
+                <p class="mkt-detail-cnt">채팅 <span th:text="${it.chatCnt}">0</span> · 관심 <span class="mkt-like-count-text" th:text="${it.likeCnt}">0</span> · 조회 <span th:text="${it.viewCnt}">0</span></p>
+
+                <!-- 판매자 관리 -->
+                <div class="mkt-owner" th:if="${d.mine}">
+                    <form class="mkt-status-form" th:action="@{/market/items/{id}/status(id=${it.itemId})}" method="post">
+                        <label>거래 상태
+                            <select name="status" id="mktStatus">
+                                <option th:each="s : ${statuses}" th:value="${s.code}" th:text="${s.label}"
+                                        th:selected="${s.code == it.tradeStatCd}">판매중</option>
+                            </select>
+                        </label>
+                        <label id="mktBuyerWrap" th:hidden="${!it.sold}">구매자
+                            <select name="buyerId">
+                                <option value="">선택 안 함</option>
+                                <option th:each="r : ${d.buyers}" th:value="${r.buyerId}" th:text="${r.buyerNm}"
+                                        th:selected="${r.buyerId == it.buyerId}">구매자</option>
+                            </select>
+                        </label>
+                        <button type="submit" class="mkt-btn mkt-btn-dark">변경</button>
+                    </form>
+                    <div class="mkt-owner-actions">
+                        <form th:action="@{/market/items/{id}/bump(id=${it.itemId})}" method="post">
+                            <button type="submit" class="mkt-btn mkt-btn-ghost" th:disabled="${d.bumpAvailableInHours > 0 or it.sold}"
+                                    th:title="${d.bumpAvailableInHours > 0} ? ${d.bumpAvailableInHours + '시간 뒤 가능'} : '목록 맨 위로 올리기'">
+                                <i class="fas fa-arrow-up"></i>
+                                <th:block th:text="${d.bumpAvailableInHours > 0} ? ${'끌어올리기 (' + d.bumpAvailableInHours + '시간 뒤)'} : '끌어올리기'">끌어올리기</th:block>
+                            </button>
+                        </form>
+                        <a th:href="@{/market/items/{id}/edit(id=${it.itemId})}" class="mkt-btn mkt-btn-ghost"><i class="fas fa-pen"></i> 수정</a>
+                        <form th:action="@{/market/items/{id}/delete(id=${it.itemId})}" method="post" data-confirm="판매글을 삭제할까요?">
+                            <button type="submit" class="mkt-btn mkt-btn-danger"><i class="fas fa-trash"></i> 삭제</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 판매자의 다른 상품 -->
+        <section class="mkt-others" th:if="${!#lists.isEmpty(d.sellerItems)}">
+            <h2><span th:text="${it.sellerNm}">판매자</span>님의 판매 상품</h2>
+            <div class="mkt-others-grid">
+                <a th:each="o : ${d.sellerItems}" th:href="@{/market/items/{id}(id=${o.itemId})}" class="mkt-other">
+                    <div class="mkt-thumb">
+                        <img th:if="${o.thumbFileId != null}" th:src="@{/files/{id}(id=${o.thumbFileId})}" alt="" loading="lazy">
+                    </div>
+                    <p class="mkt-card-title" th:text="${o.title}">제목</p>
+                    <p class="mkt-card-price" th:text="${o.priceText}">가격</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- 아래 고정 바: 관심 · 가격 · 채팅 -->
+        <div class="mkt-buybar">
+            <button type="button" class="mkt-like" th:unless="${d.mine}" th:classappend="${d.liked} ? 'on'"
+                    th:attr="data-url=@{/market/items/{id}/like(id=${it.itemId})},aria-pressed=${d.liked}" aria-label="관심">
+                <i th:class="${d.liked} ? 'fas fa-heart' : 'far fa-heart'"></i>
+            </button>
+            <div class="mkt-buybar-price">
+                <strong th:text="${it.priceText}">15,000원</strong>
+                <small th:if="${it.price > 0}" th:text="${it.priceOffer} ? '가격 제안 가능' : '가격 제안 불가'">가격 제안 불가</small>
+            </div>
+            <th:block th:if="${d.mine}">
+                <a th:href="@{/market/chats}" class="mkt-btn mkt-btn-primary">대화 중인 채팅 <th:block th:text="${it.chatCnt}">0</th:block></a>
+            </th:block>
+            <th:block th:unless="${d.mine}">
+                <a th:if="${d.myRoomId != null}" th:href="@{/market/chats/{r}(r=${d.myRoomId})}" class="mkt-btn mkt-btn-primary">채팅방 가기</a>
+                <form th:if="${d.myRoomId == null}" th:action="@{/market/items/{id}/chat(id=${it.itemId})}" method="post">
+                    <button type="submit" class="mkt-btn mkt-btn-primary" th:disabled="${it.sold}"
+                            th:text="${it.sold} ? '거래완료' : '채팅하기'">채팅하기</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/market.js}" defer></script>
+</th:block>
+</body>
+</html>

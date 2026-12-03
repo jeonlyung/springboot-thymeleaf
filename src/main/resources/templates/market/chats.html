@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>채팅</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/market.css}">
+    </th:block>
+</head>
+<body>
+<!-- 내 채팅 목록 (MarketChatController.rooms) -->
+<div layout:fragment="content">
+    <div class="mkt-page">
+        <div th:replace="~{market/_tabbar :: tabbar(${tab}, ${unread})}"></div>
+        <h1 class="mkt-h1">채팅</h1>
+
+        <ul class="mkt-rooms">
+            <li th:each="r : ${rooms}">
+                <a th:href="@{/market/chats/{id}(id=${r.roomId})}" class="mkt-room">
+                    <span class="mkt-avatar" th:text="${#strings.substring(r.otherName(me), 0, 1)}">상</span>
+                    <div class="mkt-room-main">
+                        <p class="mkt-room-top">
+                            <strong th:text="${r.otherName(me)}">상대</strong>
+                            <small><th:block th:text="${r.itemRegionNm}">동네</th:block> · <th:block th:text="${r.timeAgo}">방금 전</th:block></small>
+                        </p>
+                        <p class="mkt-room-msg" th:text="${r.lastMsg}">마지막 메시지</p>
+                    </div>
+                    <b class="mkt-unread" th:if="${r.unreadCnt > 0}" th:text="${r.unreadCnt}">2</b>
+                    <img th:if="${r.itemThumbFileId != null}" th:src="@{/files/{id}(id=${r.itemThumbFileId})}" alt="" class="mkt-room-thumb" loading="lazy">
+                </a>
+            </li>
+        </ul>
+
+        <div class="mkt-empty" th:if="${#lists.isEmpty(rooms)}">
+            <div class="mkt-empty-emoji">💬</div>
+            <p>아직 채팅이 없어요.<br>마음에 드는 물건에서 '채팅하기'를 눌러 보세요.</p>
+            <a th:href="@{/market}" class="mkt-btn mkt-btn-primary">물건 구경하기</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

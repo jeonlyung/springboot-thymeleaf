@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+    중고장터 (TB_MKT_*)
+    카운터·읽음 표시를 갱신할 때는 LST_CHG_DTM = LST_CHG_DTM 으로 최종 변경 일시를 그대로 둔다.
+    수정·삭제·상태 변경은 SELLER_ID 조건으로 판매자 본인 것만 바뀐다(서비스에서도 한 번 더 확인).
+-->
+<mapper namespace="com.project.springboot_thymeleaf.biz.market.mapper.MarketMapper">
+
+    <sql id="itemColumns">
+          I.ITEM_ID, I.SELLER_ID, I.SELLER_NM, I.CTGY_CD, I.TITLE, I.PRICE, I.PRICE_OFFER_YN
+        , I.REGION_NM, I.TRADE_STAT_CD, I.BUYER_ID, I.VIEW_CNT, I.LIKE_CNT, I.CHAT_CNT
+        , I.BUMP_DTM, I.FST_REG_DTM
+        , (SELECT G.FILE_ID FROM TB_MKT_ITEM_IMG_F G
+            WHERE G.ITEM_ID = I.ITEM_ID ORDER BY G.SORT_ORD LIMIT 1) AS THUMB_FILE_ID
+    </sql>
+
+    <!-- ===================== 상품 ===================== -->
+
+    <select id="selectItemList" resultType="MktItemDbDto">
+        SELECT /* selectItemList */
+               <include refid="itemColumns"/>
+          FROM TB_MKT_ITEM_M I
+         WHERE I.USE_YN = 'Y'
+        <if test="ctgyCd != null">
+           AND I.CTGY_CD = #{ctgyCd}
+        </if>
+        <if test="regionLike != null">
+           AND I.REGION_NM LIKE CONCAT('%', #{regionLike}, '%') ESCAPE '!'
+        </if>
+        <if test="keywordLike != null">
+           AND I.TITLE LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+        </if>
+        <if test="onSaleOnly">
+           AND I.TRADE_STAT_CD != 'SOLD'
+        </if>
+        <if test="sellerId != null">
+           AND I.SELLER_ID = #{sellerId}
+        </if>
+        <if test="likedBy != null">
+           AND EXISTS (SELECT 1 FROM TB_MKT_LIKE_F L WHERE L.ITEM_ID = I.ITEM_ID AND L.USR_ID = #{likedBy})
+        </if>
+        <if test="excludeItemId != null">
+           AND I.ITEM_ID != #{excludeItemId}
+        </if>
+         ORDER BY I.BUMP_DTM DESC, I.ITEM_ID DESC
+         LIMIT #{fetchSize} OFFSET #{offset}
+    </select>
+
+    <select id="selectItem" resultType="MktItemDbDto">
+        SELECT /* selectItem */
+               <include refid="itemColumns"/>
+             , I.CNTS
+          FROM TB_MKT_ITEM_M I
+         WHERE I.ITEM_ID = #{itemId}
+           AND I.USE_YN = 'Y'
+    </select>
+
+    <insert id="insertItem" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT /* insertItem */
+          INTO TB_MKT_ITEM_M (
+               SELLER_ID, SELLER_NM, CTGY_CD, TITLE, CNTS, PRICE, PRICE_OFFER_YN, REGION_NM
+             , FST_REG_ID, LST_CHG_ID
+        ) VALUES (
+               #{sellerId}, #{sellerNm}, #{ctgyCd}, #{title}, #{cnts}, #{price}, #{priceOfferYn}, #{regionNm}
+             , #{sellerId}, #{sellerId}
+        )
+    </insert>
+
+    <update id="updateItem">
+        UPDATE /* updateItem */ TB_MKT_ITEM_M
+           SET CTGY_CD        = #{ctgyCd}
+             , TITLE          = #{title}
+             , CNTS           = #{cnts}
+             , PRICE          = #{price}
+             , PRICE_OFFER_YN = #{priceOfferYn}
+             , REGION_NM      = #{regionNm}
+             , LST_CHG_DTM    = CURRENT_TIMESTAMP
+             , LST_CHG_ID     = #{sellerId}
+         WHERE ITEM_ID = #{itemId}
+           AND SELLER_ID = #{sellerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <update id="deleteItem">
+        UPDATE /* deleteItem */ TB_MKT_ITEM_M
+           SET USE_YN = 'N'
+             , LST_CHG_DTM = CURRENT_TIMESTAMP
+             , LST_CHG_ID = #{sellerId}
+         WHERE ITEM_ID = #{itemId}
+           AND SELLER_ID = #{sellerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <update id="increaseViewCount">
+        UPDATE /* increaseViewCount */ TB_MKT_ITEM_M
+           SET VIEW_CNT = VIEW_CNT + 1
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE ITEM_ID = #{itemId}
+    </update>
+
+    <!-- 거래완료일 때만 구매자를 남기고, 다른 상태로 되돌리면 지운다 -->
+    <update id="updateTradeStatus">
+        UPDATE /* updateTradeStatus */ TB_MKT_ITEM_M
+           SET TRADE_STAT_CD = #{tradeStatCd}
+             , BUYER_ID = <choose><when test="tradeStatCd == 'SOLD'">#{buyerId}</when><otherwise>NULL</otherwise></choose>
+             , LST_CHG_DTM = CURRENT_TIMESTAMP
+             , LST_CHG_ID = #{sellerId}
+         WHERE ITEM_ID = #{itemId}
+           AND SELLER_ID = #{sellerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <update id="bumpItem">
+        UPDATE /* bumpItem */ TB_MKT_ITEM_M
+           SET BUMP_DTM = CURRENT_TIMESTAMP
+             , LST_CHG_ID = #{sellerId}
+         WHERE ITEM_ID = #{itemId}
+           AND SELLER_ID = #{sellerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <select id="selectLastRegion" resultType="string">
+        SELECT /* selectLastRegion */ REGION_NM
+          FROM TB_MKT_ITEM_M
+         WHERE SELLER_ID = #{sellerId}
+         ORDER BY ITEM_ID DESC
+         LIMIT 1
+    </select>
+
+    <!-- ===================== 이미지 ===================== -->
+
+    <select id="selectItemImages" resultType="FileDbDto">
+        SELECT /* selectItemImages */
+               F.FILE_ID, F.ORG_FILE_NM, F.MIME_TYPE, F.IMG_WIDTH, F.IMG_HEIGHT
+          FROM TB_MKT_ITEM_IMG_F G
+          JOIN TB_CMM_FILE_F F ON F.FILE_ID = G.FILE_ID AND F.USE_YN = 'Y'
+         WHERE G.ITEM_ID = #{itemId}
+         ORDER BY G.SORT_ORD
+    </select>
+
+    <insert id="insertItemImage">
+        INSERT /* insertItemImage */
+          INTO TB_MKT_ITEM_IMG_F (ITEM_ID, SORT_ORD, FILE_ID, FST_REG_ID)
+        VALUES (#{itemId}, #{sortOrd}, #{fileId}, #{regId})
+    </insert>
+
+    <delete id="deleteItemImages">
+        DELETE /* deleteItemImages */ FROM TB_MKT_ITEM_IMG_F WHERE ITEM_ID = #{itemId}
+    </delete>
+
+    <!-- ===================== 관심 ===================== -->
+
+    <insert id="insertLike">
+        INSERT IGNORE /* insertLike */
+          INTO TB_MKT_LIKE_F (ITEM_ID, USR_ID) VALUES (#{itemId}, #{usrId})
+    </insert>
+
+    <delete id="deleteLike">
+        DELETE /* deleteLike */ FROM TB_MKT_LIKE_F WHERE ITEM_ID = #{itemId} AND USR_ID = #{usrId}
+    </delete>
+
+    <select id="existsLike" resultType="int">
+        SELECT /* existsLike */ COUNT(*) FROM TB_MKT_LIKE_F WHERE ITEM_ID = #{itemId} AND USR_ID = #{usrId}
+    </select>
+
+    <update id="refreshLikeCount">
+        UPDATE /* refreshLikeCount */ TB_MKT_ITEM_M
+           SET LIKE_CNT = (SELECT COUNT(*) FROM TB_MKT_LIKE_F WHERE ITEM_ID = #{itemId})
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE ITEM_ID = #{itemId}
+    </update>
+
+    <!-- ===================== 채팅 ===================== -->
+
+    <sql id="roomColumns">
+          R.ROOM_ID, R.ITEM_ID, R.SELLER_ID, R.SELLER_NM, R.BUYER_ID, R.BUYER_NM
+        , R.LAST_MSG, R.LAST_MSG_DTM, R.SELLER_READ_MSG_ID, R.BUYER_READ_MSG_ID, R.FST_REG_DTM
+        , I.TITLE AS ITEM_TITLE, I.PRICE AS ITEM_PRICE, I.TRADE_STAT_CD AS ITEM_TRADE_STAT_CD
+        , I.REGION_NM AS ITEM_REGION_NM, I.USE_YN AS ITEM_USE_YN
+        , (SELECT G.FILE_ID FROM TB_MKT_ITEM_IMG_F G
+            WHERE G.ITEM_ID = I.ITEM_ID ORDER BY G.SORT_ORD LIMIT 1) AS ITEM_THUMB_FILE_ID
+    </sql>
+
+    <select id="selectRoom" resultType="MktChatRoomDbDto">
+        SELECT /* selectRoom */
+               <include refid="roomColumns"/>
+          FROM TB_MKT_CHAT_ROOM_M R
+          JOIN TB_MKT_ITEM_M I ON I.ITEM_ID = R.ITEM_ID
+         WHERE R.ROOM_ID = #{roomId}
+           AND R.USE_YN = 'Y'
+    </select>
+
+    <select id="selectRoomByItemAndBuyer" resultType="MktChatRoomDbDto">
+        SELECT /* selectRoomByItemAndBuyer */
+               <include refid="roomColumns"/>
+          FROM TB_MKT_CHAT_ROOM_M R
+          JOIN TB_MKT_ITEM_M I ON I.ITEM_ID = R.ITEM_ID
+         WHERE R.ITEM_ID = #{itemId}
+           AND R.BUYER_ID = #{buyerId}
+           AND R.USE_YN = 'Y'
+    </select>
+
+    <insert id="insertRoom" useGeneratedKeys="true" keyProperty="roomId">
+        INSERT /* insertRoom */
+          INTO TB_MKT_CHAT_ROOM_M (
+               ITEM_ID, SELLER_ID, SELLER_NM, BUYER_ID, BUYER_NM, FST_REG_ID, LST_CHG_ID
+        ) VALUES (
+               #{itemId}, #{sellerId}, #{sellerNm}, #{buyerId}, #{buyerNm}, #{buyerId}, #{buyerId}
+        )
+    </insert>
+
+    <update id="refreshChatCount">
+        UPDATE /* refreshChatCount */ TB_MKT_ITEM_M
+           SET CHAT_CNT = (SELECT COUNT(*) FROM TB_MKT_CHAT_ROOM_M WHERE ITEM_ID = #{itemId} AND USE_YN = 'Y')
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE ITEM_ID = #{itemId}
+    </update>
+
+    <!-- 내 채팅 목록: 내가 판매자거나 구매희망자인 방. 안 읽은 수 = 상대가 보낸 것 중 내 읽음 표시 이후 -->
+    <select id="selectMyRooms" resultType="MktChatRoomDbDto">
+        SELECT /* selectMyRooms */
+               <include refid="roomColumns"/>
+             , (SELECT COUNT(*) FROM TB_MKT_CHAT_MSG_F M
+                 WHERE M.ROOM_ID = R.ROOM_ID
+                   AND M.SENDER_ID != #{usrId}
+                   AND M.MSG_ID > CASE WHEN R.SELLER_ID = #{usrId} THEN R.SELLER_READ_MSG_ID ELSE R.BUYER_READ_MSG_ID END
+               ) AS UNREAD_CNT
+          FROM TB_MKT_CHAT_ROOM_M R
+          JOIN TB_MKT_ITEM_M I ON I.ITEM_ID = R.ITEM_ID
+         WHERE R.USE_YN = 'Y'
+           AND (R.SELLER_ID = #{usrId} OR R.BUYER_ID = #{usrId})
+           AND R.LAST_MSG_DTM IS NOT NULL
+         ORDER BY R.LAST_MSG_DTM DESC
+         LIMIT 100
+    </select>
+
+    <select id="selectRoomsByItem" resultType="MktChatRoomDbDto">
+        SELECT /* selectRoomsByItem */
+               <include refid="roomColumns"/>
+          FROM TB_MKT_CHAT_ROOM_M R
+          JOIN TB_MKT_ITEM_M I ON I.ITEM_ID = R.ITEM_ID
+         WHERE R.ITEM_ID = #{itemId}
+           AND R.USE_YN = 'Y'
+           AND R.LAST_MSG_DTM IS NOT NULL
+         ORDER BY R.LAST_MSG_DTM DESC
+    </select>
+
+    <select id="selectUnreadTotal" resultType="int">
+        SELECT /* selectUnreadTotal */ COUNT(*)
+          FROM TB_MKT_CHAT_ROOM_M R
+          JOIN TB_MKT_CHAT_MSG_F M ON M.ROOM_ID = R.ROOM_ID
+         WHERE R.USE_YN = 'Y'
+           AND (R.SELLER_ID = #{usrId} OR R.BUYER_ID = #{usrId})
+           AND M.SENDER_ID != #{usrId}
+           AND M.MSG_ID > CASE WHEN R.SELLER_ID = #{usrId} THEN R.SELLER_READ_MSG_ID ELSE R.BUYER_READ_MSG_ID END
+    </select>
+
+    <!-- 처음 열 때(afterMsgId=0)는 최근 limit 건, 이후 폴링은 afterMsgId 다음부터 -->
+    <select id="selectMessages" resultType="MktChatMsgDbDto">
+        <choose>
+            <when test="afterMsgId == 0">
+        SELECT /* selectMessages(latest) */ T.*
+          FROM (SELECT MSG_ID, ROOM_ID, SENDER_ID, MSG_CNTS, FST_REG_DTM
+                  FROM TB_MKT_CHAT_MSG_F
+                 WHERE ROOM_ID = #{roomId}
+                 ORDER BY MSG_ID DESC
+                 LIMIT #{limit}) T
+         ORDER BY T.MSG_ID
+            </when>
+            <otherwise>
+        SELECT /* selectMessages(after) */ MSG_ID, ROOM_ID, SENDER_ID, MSG_CNTS, FST_REG_DTM
+          FROM TB_MKT_CHAT_MSG_F
+         WHERE ROOM_ID = #{roomId}
+           AND MSG_ID > #{afterMsgId}
+         ORDER BY MSG_ID
+         LIMIT #{limit}
+            </otherwise>
+        </choose>
+    </select>
+
+    <insert id="insertMessage" useGeneratedKeys="true" keyProperty="msgId">
+        INSERT /* insertMessage */
+          INTO TB_MKT_CHAT_MSG_F (ROOM_ID, SENDER_ID, MSG_CNTS)
+        VALUES (#{roomId}, #{senderId}, #{msgCnts})
+    </insert>
+
+    <update id="updateRoomLastMessage">
+        UPDATE /* updateRoomLastMessage */ TB_MKT_CHAT_ROOM_M
+           SET LAST_MSG = #{lastMsg}
+             , LAST_MSG_DTM = CURRENT_TIMESTAMP
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE ROOM_ID = #{roomId}
+    </update>
+
+    <!-- 읽음 표시는 앞으로만 간다 (GREATEST) -->
+    <update id="markRead">
+        UPDATE /* markRead */ TB_MKT_CHAT_ROOM_M
+        <choose>
+            <when test="seller">
+           SET SELLER_READ_MSG_ID = GREATEST(SELLER_READ_MSG_ID, #{msgId})
+            </when>
+            <otherwise>
+           SET BUYER_READ_MSG_ID = GREATEST(BUYER_READ_MSG_ID, #{msgId})
+            </otherwise>
+        </choose>
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE ROOM_ID = #{roomId}
+    </update>
+</mapper>

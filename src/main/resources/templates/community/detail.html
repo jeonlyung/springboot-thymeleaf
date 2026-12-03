@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${d.post.title}">게시글</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/community.css}">
+    </th:block>
+</head>
+<body>
+<!-- 커뮤니티 상세: 본문 · 사진 · 좋아요 · 댓글/답글 (CommunityController.detail) -->
+<div layout:fragment="content" th:with="p=${d.post}">
+    <div class="cm-page">
+        <div class="cm-toast" th:if="${toast != null}" th:text="${toast}" role="status"></div>
+
+        <nav class="cm-crumb">
+            <a th:href="@{/board}">커뮤니티</a>
+            <i class="fas fa-chevron-right"></i>
+            <a th:href="@{/board(ctgy=${p.ctgyCd})}" th:text="${p.categoryLabel}">카테고리</a>
+        </nav>
+
+        <article class="cm-article">
+            <header class="cm-article-head">
+                <h1 th:text="${p.title}">제목</h1>
+                <div class="cm-writer">
+                    <span class="cm-avatar" th:text="${#strings.substring(p.writerNm, 0, 1)}">글</span>
+                    <div>
+                        <strong th:text="${p.writerNm}">글쓴이</strong>
+                        <div class="cm-meta">
+                            <span th:text="${p.regDateTime}" th:title="${p.timeAgo}">2026.12.03 10:00</span>
+                            <span th:if="${p.edited}">수정됨</span>
+                            <span>조회 <b th:text="${p.viewCnt}">0</b></span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="cm-body" th:text="${p.cnts}">본문</div>
+
+            <div class="cm-images" th:if="${!#lists.isEmpty(d.images)}">
+                <a th:each="img : ${d.images}" th:href="@{/files/{id}(id=${img.fileId})}" target="_blank" rel="noopener">
+                    <img th:src="@{/files/{id}(id=${img.fileId})}" th:alt="${img.orgFileNm}" loading="lazy">
+                </a>
+            </div>
+
+            <div class="cm-actions">
+                <button type="button" class="cm-like" th:classappend="${d.liked} ? 'on'"
+                        th:attr="data-url=@{/board/{id}/like(id=${p.postId})},aria-pressed=${d.liked}">
+                    <i th:class="${d.liked} ? 'fas fa-heart' : 'far fa-heart'"></i>
+                    좋아요 <b class="cm-like-count" th:text="${p.likeCnt}">0</b>
+                </button>
+                <button type="button" class="cm-btn cm-btn-ghost" data-copy-link><i class="fas fa-link"></i> 링크 복사</button>
+                <span class="cm-spacer"></span>
+                <th:block th:if="${d.mine}">
+                    <a th:href="@{/board/{id}/edit(id=${p.postId})}" class="cm-btn cm-btn-ghost"><i class="fas fa-pen"></i> 수정</a>
+                    <form th:action="@{/board/{id}/delete(id=${p.postId})}" method="post" data-confirm="이 글을 삭제할까요?">
+                        <button type="submit" class="cm-btn cm-btn-danger"><i class="fas fa-trash"></i> 삭제</button>
+                    </form>
+                </th:block>
+            </div>
+        </article>
+
+        <!-- 댓글 -->
+        <section class="cm-comments" id="comments">
+            <h2>댓글 <span th:text="${p.cmntCnt}">0</span></h2>
+
+            <ul class="cm-cmnt-list">
+                <li th:each="c : ${d.comments}" class="cm-cmnt">
+                    <th:block th:replace="~{::cmntBody(${c})}"></th:block>
+                    <ul class="cm-replies" th:if="${!#lists.isEmpty(c.replies)}">
+                        <li th:each="r : ${c.replies}" class="cm-cmnt reply">
+                            <th:block th:replace="~{::cmntBody(${r})}"></th:block>
+                        </li>
+                    </ul>
+                    <!-- 답글 입력 (답글 버튼을 누르면 보인다) -->
+                    <form class="cm-reply-form" th:id="'reply-' + ${c.cmntId}" hidden
+                          th:action="@{/board/{id}/comments(id=${p.postId})}" method="post">
+                        <input type="hidden" name="parentCmntId" th:value="${c.cmntId}">
+                        <textarea name="cnts" rows="2" maxlength="1000" required placeholder="답글을 입력하세요"></textarea>
+                        <button type="submit" class="cm-btn cm-btn-primary">등록</button>
+                    </form>
+                </li>
+            </ul>
+            <p class="cm-cmnt-empty" th:if="${#lists.isEmpty(d.comments)}">첫 댓글을 남겨 보세요 💬</p>
+
+            <form class="cm-cmnt-form" th:action="@{/board/{id}/comments(id=${p.postId})}" method="post">
+                <textarea name="cnts" rows="3" maxlength="1000" required placeholder="따뜻한 댓글을 남겨 주세요 (최대 1000자)"></textarea>
+                <button type="submit" class="cm-btn cm-btn-primary">댓글 등록</button>
+            </form>
+        </section>
+
+        <div class="cm-bottom-nav">
+            <a th:href="@{/board(ctgy=${p.ctgyCd})}" class="cm-btn cm-btn-ghost"><i class="fas fa-list"></i> 목록</a>
+            <a th:href="@{/board/write(ctgy=${p.ctgyCd})}" class="cm-btn cm-btn-primary"><i class="fas fa-pen"></i> 글쓰기</a>
+        </div>
+    </div>
+</div>
+
+<!-- 댓글 한 건 (원댓글·답글 공용) -->
+<th:block th:fragment="cmntBody(c)">
+    <div class="cm-cmnt-deleted" th:if="${c.deleted}">삭제된 댓글입니다.</div>
+    <th:block th:unless="${c.deleted}">
+        <div class="cm-cmnt-head">
+            <strong th:text="${c.writerNm}">글쓴이</strong>
+            <span class="cm-badge mini" th:if="${c.writerId == d.post.writerId}">작성자</span>
+            <span class="cm-cmnt-time" th:text="${c.timeAgo}">방금 전</span>
+        </div>
+        <p class="cm-cmnt-text" th:text="${c.cnts}">댓글</p>
+        <div class="cm-cmnt-actions">
+            <button type="button" th:if="${c.parentCmntId == null}" th:attr="data-reply=${c.cmntId}">답글</button>
+            <button type="button" th:if="${c.parentCmntId != null}" th:attr="data-reply=${c.parentCmntId}">답글</button>
+            <form th:if="${c.writerId == meId}" th:action="@{/board/comments/{cid}/delete(cid=${c.cmntId})}"
+                  method="post" data-confirm="댓글을 삭제할까요?">
+                <button type="submit">삭제</button>
+            </form>
+        </div>
+    </th:block>
+</th:block>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/community.js}" defer></script>
+</th:block>
+</body>
+</html>

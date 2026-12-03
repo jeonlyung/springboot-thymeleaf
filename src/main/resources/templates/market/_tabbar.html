@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 중고장터 하단 탭바 (모바일) / 상단 탭 (넓은 화면). tab: home | like | chat | sell -->
+<nav th:fragment="tabbar(tab, unread)" class="mkt-tabbar" aria-label="중고장터 메뉴">
+    <a th:href="@{/market}" th:classappend="${tab == 'home'} ? 'active'"><i class="fas fa-home"></i><span>홈</span></a>
+    <a th:href="@{/market/my(tab='like')}" th:classappend="${tab == 'like'} ? 'active'"><i class="far fa-heart"></i><span>관심목록</span></a>
+    <a th:href="@{/market/chats}" th:classappend="${tab == 'chat'} ? 'active'">
+        <span class="mkt-tab-icon"><i class="far fa-comments"></i>
+            <b class="mkt-dot" th:if="${unread != null and unread > 0}" th:text="${unread > 99 ? '99+' : unread}">1</b></span>
+        <span>채팅</span>
+    </a>
+    <a th:href="@{/market/my(tab='sell')}" th:classappend="${tab == 'sell'} ? 'active'"><i class="fas fa-receipt"></i><span>나의 판매</span></a>
+</nav>
+</body>
+</html>

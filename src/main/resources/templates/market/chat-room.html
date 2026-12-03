@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${otherName} + '님과의 채팅'">채팅</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/market.css}">
+    </th:block>
+</head>
+<body>
+<!-- 1:1 채팅방. 새 메시지는 3초마다 가져온다 (static/js/market-chat.js) -->
+<div layout:fragment="content">
+    <div class="mkt-chat" id="mktChat" th:attr="data-room=${room.roomId}">
+        <header class="mkt-chat-head">
+            <a th:href="@{/market/chats}" class="mkt-chat-back" aria-label="채팅 목록"><i class="fas fa-chevron-left"></i></a>
+            <strong th:text="${otherName}">상대</strong>
+            <small th:text="${iAmSeller} ? '구매희망자' : '판매자'">판매자</small>
+        </header>
+
+        <a class="mkt-chat-item" th:href="${room.itemDeleted} ? null : @{/market/items/{id}(id=${room.itemId})}">
+            <img th:if="${room.itemThumbFileId != null}" th:src="@{/files/{id}(id=${room.itemThumbFileId})}" alt="">
+            <div>
+                <p>
+                    <span class="mkt-badge" th:classappend="${room.itemTradeStatCd == 'SOLD'} ? 'sold' : (${room.itemTradeStatCd == 'RESERVED'} ? 'reserved' : 'sale')"
+                          th:text="${room.itemDeleted} ? '삭제된 글' : ${room.itemStatusLabel}">판매중</span>
+                    <span th:text="${room.itemTitle}">상품</span>
+                </p>
+                <strong th:text="${room.itemPriceText}">가격</strong>
+            </div>
+        </a>
+
+        <div class="mkt-chat-log" id="mktChatLog" aria-live="polite">
+            <p class="mkt-chat-notice">거래 전 상품 상태를 꼭 확인하세요. 계좌이체 선입금은 사기 위험이 있어요.</p>
+        </div>
+
+        <form class="mkt-chat-form" id="mktChatForm" autocomplete="off">
+            <textarea id="mktChatInput" rows="1" maxlength="1000" placeholder="메시지 보내기" aria-label="메시지"></textarea>
+            <button type="submit" aria-label="보내기"><i class="fas fa-paper-plane"></i></button>
+        </form>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/market-chat.js}" defer></script>
+</th:block>
+</body>
+</html>

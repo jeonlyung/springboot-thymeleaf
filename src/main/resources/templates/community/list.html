@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>커뮤니티</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/community.css}">
+    </th:block>
+</head>
+<body>
+<!-- 커뮤니티 목록: 카테고리 탭 · 검색 · 공지 · 글 목록 · 페이지 번호 (CommunityController.list) -->
+<div layout:fragment="content">
+    <div class="cm-page">
+        <div class="cm-toast" th:if="${toast != null}" th:text="${toast}" role="status"></div>
+
+        <header class="cm-head">
+            <div>
+                <h1 class="cm-title">커뮤니티</h1>
+                <p class="cm-sub">집사들의 이야기, 질문, 정보를 나눠요 🐾</p>
+            </div>
+            <a th:href="@{/board/write(ctgy=${search.ctgyCd})}" class="cm-btn cm-btn-primary">
+                <i class="fas fa-pen"></i><span>글쓰기</span>
+            </a>
+        </header>
+
+        <!-- 카테고리 탭 -->
+        <nav class="cm-tabs" aria-label="카테고리">
+            <a th:href="@{/board}" th:classappend="${search.ctgyCd == null} ? 'active'">전체</a>
+            <a th:each="c : ${categories}" th:href="@{/board(ctgy=${c.code})}"
+               th:classappend="${search.ctgyCd == c.code} ? 'active'" th:text="${c.emoji + ' ' + c.label}">카테고리</a>
+        </nav>
+
+        <!-- 검색 -->
+        <form class="cm-search" th:action="@{/board}" method="get" role="search">
+            <input type="hidden" name="ctgy" th:value="${search.ctgyCd}">
+            <select name="field" aria-label="검색 범위">
+                <option value="all" th:selected="${search.searchField == 'all'}">제목+내용</option>
+                <option value="title" th:selected="${search.searchField == 'title'}">제목</option>
+                <option value="content" th:selected="${search.searchField == 'content'}">내용</option>
+                <option value="writer" th:selected="${search.searchField == 'writer'}">글쓴이</option>
+            </select>
+            <input type="search" name="q" th:value="${search.q}" placeholder="검색어를 입력하세요" maxlength="50">
+            <button type="submit" aria-label="검색"><i class="fas fa-search"></i></button>
+        </form>
+
+        <p class="cm-result" th:if="${search.keywordLike != null}">
+            '<strong th:text="${search.q}">검색어</strong>' 검색 결과 <span th:text="${result.total}">0</span>건
+            <a th:href="@{/board(ctgy=${search.ctgyCd})}">검색 해제</a>
+        </p>
+
+        <ul class="cm-list">
+            <!-- 공지 (첫 페이지·필터 없을 때) -->
+            <li th:each="p : ${notices}" class="cm-item notice">
+                <a th:href="@{/board/{id}(id=${p.postId})}" class="cm-row">
+                    <div class="cm-row-main">
+                        <div class="cm-row-title">
+                            <span class="cm-badge notice">공지</span>
+                            <span class="cm-row-text" th:text="${p.title}">공지 제목</span>
+                        </div>
+                    </div>
+                </a>
+            </li>
+
+            <li th:each="p : ${result.items}" class="cm-item">
+                <a th:href="@{/board/{id}(id=${p.postId})}" class="cm-row">
+                    <div class="cm-row-main">
+                        <div class="cm-row-title">
+                            <span class="cm-badge" th:text="${p.categoryLabel}">자유</span>
+                            <span class="cm-row-text" th:text="${p.title}">제목</span>
+                            <span class="cm-cmnt-cnt" th:if="${p.cmntCnt > 0}" th:text="'[' + ${p.cmntCnt} + ']'">[3]</span>
+                            <i class="fas fa-image cm-has-img" th:if="${p.imgCnt > 0}" title="사진 있음"></i>
+                        </div>
+                        <div class="cm-meta">
+                            <span th:text="${p.writerNm}">글쓴이</span>
+                            <span th:text="${p.timeAgo}">방금 전</span>
+                            <span>조회 <b th:text="${p.viewCnt}">0</b></span>
+                            <span><i class="far fa-heart"></i> <b th:text="${p.likeCnt}">0</b></span>
+                        </div>
+                    </div>
+                    <img th:if="${p.thumbFileId != null}" th:src="@{/files/{id}(id=${p.thumbFileId})}" alt=""
+                         class="cm-thumb" loading="lazy">
+                </a>
+            </li>
+        </ul>
+
+        <div class="cm-empty" th:if="${result.total == 0}">
+            <div class="cm-empty-emoji">🐶</div>
+            <p th:if="${search.keywordLike != null}">검색 결과가 없어요.</p>
+            <p th:unless="${search.keywordLike != null}">아직 글이 없어요. 첫 글을 남겨 보세요!</p>
+            <a th:href="@{/board/write(ctgy=${search.ctgyCd})}" class="cm-btn cm-btn-primary"><i class="fas fa-pen"></i> 글쓰기</a>
+        </div>
+
+        <!-- 페이지 번호 -->
+        <nav class="cm-pager" th:if="${result.totalPages > 1}" aria-label="페이지">
+            <a th:if="${result.hasPrev}" th:href="@{/board(ctgy=${search.ctgyCd},field=${search.searchField},q=${search.q},page=${result.page - 1})}" aria-label="이전 페이지"><i class="fas fa-chevron-left"></i></a>
+            <a th:each="n : ${result.pageNumbers}" th:href="@{/board(ctgy=${search.ctgyCd},field=${search.searchField},q=${search.q},page=${n})}"
+               th:text="${n}" th:classappend="${n == result.page} ? 'active'" th:attr="aria-current=${n == result.page ? 'page' : null}">1</a>
+            <a th:if="${result.hasNext}" th:href="@{/board(ctgy=${search.ctgyCd},field=${search.searchField},q=${search.q},page=${result.page + 1})}" aria-label="다음 페이지"><i class="fas fa-chevron-right"></i></a>
+        </nav>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/community.js}" defer></script>
+</th:block>
+</body>
+</html>

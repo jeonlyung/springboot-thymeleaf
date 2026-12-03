@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+    커뮤니티 (TB_CMNT_*)
+    카운터(조회·좋아요·댓글·이미지 수)를 갱신할 때는 LST_CHG_DTM = LST_CHG_DTM 으로 최종 변경 일시를 그대로 둔다.
+    (ON UPDATE CURRENT_TIMESTAMP 때문에 조회만 해도 "수정됨" 이 되는 것을 막음)
+-->
+<mapper namespace="com.project.springboot_thymeleaf.biz.community.mapper.CommunityMapper">
+
+    <sql id="postColumns">
+          P.POST_ID, P.CTGY_CD, P.TITLE, P.WRITER_ID, P.WRITER_NM, P.NOTICE_YN
+        , P.VIEW_CNT, P.LIKE_CNT, P.CMNT_CNT, P.IMG_CNT, P.FST_REG_DTM, P.LST_CHG_DTM
+    </sql>
+
+    <sql id="postSearch">
+         WHERE P.USE_YN = 'Y'
+        <if test="ctgyCd != null">
+           AND P.CTGY_CD = #{ctgyCd}
+        </if>
+        <if test="keywordLike != null">
+            <choose>
+                <when test="searchField == 'title'">
+           AND P.TITLE LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+                </when>
+                <when test="searchField == 'content'">
+           AND P.CNTS LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+                </when>
+                <when test="searchField == 'writer'">
+           AND P.WRITER_NM LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+                </when>
+                <otherwise>
+           AND (P.TITLE LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+                OR P.CNTS LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!')
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <select id="selectPostList" resultType="CmntPostDbDto">
+        SELECT /* selectPostList */
+               <include refid="postColumns"/>
+             , (SELECT I.FILE_ID FROM TB_CMNT_POST_IMG_F I
+                 WHERE I.POST_ID = P.POST_ID ORDER BY I.SORT_ORD LIMIT 1) AS THUMB_FILE_ID
+          FROM TB_CMNT_POST_M P
+        <include refid="postSearch"/>
+         ORDER BY P.POST_ID DESC
+         LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="selectPostCount" resultType="long">
+        SELECT /* selectPostCount */ COUNT(*)
+          FROM TB_CMNT_POST_M P
+        <include refid="postSearch"/>
+    </select>
+
+    <select id="selectNoticeList" resultType="CmntPostDbDto">
+        SELECT /* selectNoticeList */
+               <include refid="postColumns"/>
+          FROM TB_CMNT_POST_M P
+         WHERE P.USE_YN = 'Y'
+           AND P.NOTICE_YN = 'Y'
+         ORDER BY P.POST_ID DESC
+         LIMIT 3
+    </select>
+
+    <select id="selectPost" resultType="CmntPostDbDto">
+        SELECT /* selectPost */
+               <include refid="postColumns"/>
+             , P.CNTS
+          FROM TB_CMNT_POST_M P
+         WHERE P.POST_ID = #{postId}
+           AND P.USE_YN = 'Y'
+    </select>
+
+    <insert id="insertPost" useGeneratedKeys="true" keyProperty="postId">
+        INSERT /* insertPost */
+          INTO TB_CMNT_POST_M (
+               CTGY_CD, TITLE, CNTS, WRITER_ID, WRITER_NM
+             , FST_REG_ID, LST_CHG_ID
+        ) VALUES (
+               #{ctgyCd}, #{title}, #{cnts}, #{writerId}, #{writerNm}
+             , #{writerId}, #{writerId}
+        )
+    </insert>
+
+    <!-- 작성자 본인 글만 바뀐다 (WRITER_ID 조건) -->
+    <update id="updatePost">
+        UPDATE /* updatePost */ TB_CMNT_POST_M
+           SET CTGY_CD    = #{ctgyCd}
+             , TITLE      = #{title}
+             , CNTS       = #{cnts}
+             , LST_CHG_DTM = CURRENT_TIMESTAMP
+             , LST_CHG_ID = #{writerId}
+         WHERE POST_ID = #{postId}
+           AND WRITER_ID = #{writerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <update id="deletePost">
+        UPDATE /* deletePost */ TB_CMNT_POST_M
+           SET USE_YN = 'N'
+             , LST_CHG_DTM = CURRENT_TIMESTAMP
+             , LST_CHG_ID = #{writerId}
+         WHERE POST_ID = #{postId}
+           AND WRITER_ID = #{writerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <update id="increaseViewCount">
+        UPDATE /* increaseViewCount */ TB_CMNT_POST_M
+           SET VIEW_CNT = VIEW_CNT + 1
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE POST_ID = #{postId}
+    </update>
+
+    <select id="selectPostImages" resultType="FileDbDto">
+        SELECT /* selectPostImages */
+               F.FILE_ID, F.ORG_FILE_NM, F.MIME_TYPE, F.IMG_WIDTH, F.IMG_HEIGHT
+          FROM TB_CMNT_POST_IMG_F I
+          JOIN TB_CMM_FILE_F F ON F.FILE_ID = I.FILE_ID AND F.USE_YN = 'Y'
+         WHERE I.POST_ID = #{postId}
+         ORDER BY I.SORT_ORD
+    </select>
+
+    <insert id="insertPostImage">
+        INSERT /* insertPostImage */
+          INTO TB_CMNT_POST_IMG_F (POST_ID, SORT_ORD, FILE_ID, FST_REG_ID)
+        VALUES (#{postId}, #{sortOrd}, #{fileId}, #{regId})
+    </insert>
+
+    <delete id="deletePostImages">
+        DELETE /* deletePostImages */ FROM TB_CMNT_POST_IMG_F WHERE POST_ID = #{postId}
+    </delete>
+
+    <update id="refreshImageCount">
+        UPDATE /* refreshImageCount */ TB_CMNT_POST_M
+           SET IMG_CNT = (SELECT COUNT(*) FROM TB_CMNT_POST_IMG_F WHERE POST_ID = #{postId})
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE POST_ID = #{postId}
+    </update>
+
+    <!-- 같은 사람이 두 번 눌러도 1건만 (PK 충돌은 무시) -->
+    <insert id="insertLike">
+        INSERT IGNORE /* insertLike */
+          INTO TB_CMNT_LIKE_F (POST_ID, USR_ID) VALUES (#{postId}, #{usrId})
+    </insert>
+
+    <delete id="deleteLike">
+        DELETE /* deleteLike */ FROM TB_CMNT_LIKE_F WHERE POST_ID = #{postId} AND USR_ID = #{usrId}
+    </delete>
+
+    <select id="existsLike" resultType="int">
+        SELECT /* existsLike */ COUNT(*) FROM TB_CMNT_LIKE_F WHERE POST_ID = #{postId} AND USR_ID = #{usrId}
+    </select>
+
+    <update id="refreshLikeCount">
+        UPDATE /* refreshLikeCount */ TB_CMNT_POST_M
+           SET LIKE_CNT = (SELECT COUNT(*) FROM TB_CMNT_LIKE_F WHERE POST_ID = #{postId})
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE POST_ID = #{postId}
+    </update>
+
+    <select id="selectComments" resultType="CmntCommentDbDto">
+        SELECT /* selectComments */
+               CMNT_ID, POST_ID, PARENT_CMNT_ID, CNTS, WRITER_ID, WRITER_NM, USE_YN, FST_REG_DTM
+          FROM TB_CMNT_CMNT_F
+         WHERE POST_ID = #{postId}
+         ORDER BY CMNT_ID
+    </select>
+
+    <select id="selectComment" resultType="CmntCommentDbDto">
+        SELECT /* selectComment */
+               CMNT_ID, POST_ID, PARENT_CMNT_ID, CNTS, WRITER_ID, WRITER_NM, USE_YN, FST_REG_DTM
+          FROM TB_CMNT_CMNT_F
+         WHERE CMNT_ID = #{cmntId}
+    </select>
+
+    <insert id="insertComment" useGeneratedKeys="true" keyProperty="cmntId">
+        INSERT /* insertComment */
+          INTO TB_CMNT_CMNT_F (
+               POST_ID, PARENT_CMNT_ID, CNTS, WRITER_ID, WRITER_NM, FST_REG_ID, LST_CHG_ID
+        ) VALUES (
+               #{postId}, #{parentCmntId}, #{cnts}, #{writerId}, #{writerNm}, #{writerId}, #{writerId}
+        )
+    </insert>
+
+    <update id="deleteComment">
+        UPDATE /* deleteComment */ TB_CMNT_CMNT_F
+           SET USE_YN = 'N'
+             , LST_CHG_ID = #{writerId}
+         WHERE CMNT_ID = #{cmntId}
+           AND WRITER_ID = #{writerId}
+           AND USE_YN = 'Y'
+    </update>
+
+    <update id="refreshCommentCount">
+        UPDATE /* refreshCommentCount */ TB_CMNT_POST_M
+           SET CMNT_CNT = (SELECT COUNT(*) FROM TB_CMNT_CMNT_F WHERE POST_ID = #{postId} AND USE_YN = 'Y')
+             , LST_CHG_DTM = LST_CHG_DTM
+         WHERE POST_ID = #{postId}
+    </update>
+</mapper>

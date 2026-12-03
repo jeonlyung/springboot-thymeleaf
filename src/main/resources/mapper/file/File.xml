@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.project.springboot_thymeleaf.biz.file.mapper.FileMapper">
+
+    <insert id="insertFile" useGeneratedKeys="true" keyProperty="fileId">
+        INSERT /* insertFile */
+          INTO TB_CMM_FILE_F (
+               ORG_FILE_NM, SAVE_FILE_NM, SAVE_PATH, MIME_TYPE, FILE_SIZE
+             , IMG_WIDTH, IMG_HEIGHT, REF_TYPE_CD, REG_USR_ID
+             , FST_REG_ID, LST_CHG_ID
+        ) VALUES (
+               #{orgFileNm}, #{saveFileNm}, #{savePath}, #{mimeType}, #{fileSize}
+             , #{imgWidth}, #{imgHeight}, #{refTypeCd}, #{regUsrId}
+             , #{regUsrId}, #{regUsrId}
+        )
+    </insert>
+
+    <select id="selectFile" resultType="FileDbDto">
+        SELECT /* selectFile */
+               FILE_ID, ORG_FILE_NM, SAVE_FILE_NM, SAVE_PATH, MIME_TYPE, FILE_SIZE
+             , IMG_WIDTH, IMG_HEIGHT, REF_TYPE_CD, REG_USR_ID
+          FROM TB_CMM_FILE_F
+         WHERE FILE_ID = #{fileId}
+           AND USE_YN = 'Y'
+    </select>
+
+    <select id="selectFileOwnedBy" resultType="FileDbDto">
+        SELECT /* selectFileOwnedBy */
+               FILE_ID, ORG_FILE_NM, SAVE_FILE_NM, SAVE_PATH, MIME_TYPE, FILE_SIZE
+             , IMG_WIDTH, IMG_HEIGHT, REF_TYPE_CD, REG_USR_ID
+          FROM TB_CMM_FILE_F
+         WHERE FILE_ID = #{fileId}
+           AND REG_USR_ID = #{usrId}
+           AND USE_YN = 'Y'
+    </select>
+</mapper>

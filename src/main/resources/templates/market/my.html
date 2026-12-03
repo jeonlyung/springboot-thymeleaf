@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${myTab == 'like'} ? '관심목록' : '나의 판매내역'">나의 판매내역</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/market.css}">
+    </th:block>
+</head>
+<body>
+<!-- 나의 판매내역 / 관심목록 (MarketController.my) -->
+<div layout:fragment="content">
+    <div class="mkt-page">
+        <div class="mkt-toast" th:if="${toast != null}" th:text="${toast}" role="status"></div>
+        <div th:replace="~{market/_tabbar :: tabbar(${tab}, ${unread})}"></div>
+
+        <h1 class="mkt-h1" th:text="${myTab == 'like'} ? '관심목록' : '나의 판매내역'">나의 판매내역</h1>
+        <nav class="mkt-subtabs">
+            <a th:href="@{/market/my(tab='sell')}" th:classappend="${myTab == 'sell'} ? 'active'">판매내역</a>
+            <a th:href="@{/market/my(tab='like')}" th:classappend="${myTab == 'like'} ? 'active'">관심목록</a>
+        </nav>
+
+        <ul class="mkt-list">
+            <th:block th:replace="~{market/list :: itemCards}"></th:block>
+        </ul>
+
+        <div class="mkt-empty" th:if="${#lists.isEmpty(slice.items)}">
+            <div class="mkt-empty-emoji" th:text="${myTab == 'like'} ? '🤍' : '📦'">📦</div>
+            <p th:if="${myTab == 'like'}">관심 누른 물건이 없어요.<br>마음에 드는 물건에 ♡ 를 눌러 보세요.</p>
+            <p th:unless="${myTab == 'like'}">판매 중인 물건이 없어요.</p>
+            <a th:href="${myTab == 'like'} ? @{/market} : @{/market/write}" class="mkt-btn mkt-btn-primary"
+               th:text="${myTab == 'like'} ? '물건 구경하기' : '판매글 쓰기'">판매글 쓰기</a>
+        </div>
+
+        <a th:href="@{/market/write}" class="mkt-fab"><i class="fas fa-plus"></i><span>글쓰기</span></a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${postId != null} ? '글 수정' : '글쓰기'">글쓰기</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/community.css}">
+    </th:block>
+</head>
+<body>
+<!-- 커뮤니티 글쓰기/수정 (사진 최대 5장) -->
+<div layout:fragment="content">
+    <div class="cm-page narrow">
+        <h1 class="cm-title" th:text="${postId != null} ? '글 수정' : '글쓰기'">글쓰기</h1>
+
+        <div class="cm-alert" th:if="${error != null}" th:text="${error}" role="alert">오류</div>
+
+        <form class="cm-form" method="post" enctype="multipart/form-data"
+              th:action="${postId != null} ? @{/board/{id}/edit(id=${postId})} : @{/board/write}" th:object="${form}">
+
+            <fieldset class="cm-field">
+                <legend>카테고리</legend>
+                <div class="cm-chip-group">
+                    <label th:each="c : ${categories}" class="cm-chip">
+                        <input type="radio" name="ctgyCd" th:value="${c.code}" th:checked="*{ctgyCd} == ${c.code}" required>
+                        <span th:text="${c.emoji + ' ' + c.label}">자유</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <label class="cm-field">
+                <span class="cm-label">제목 <small class="cm-count" data-count-for="title">0/100</small></span>
+                <input type="text" id="title" th:field="*{title}" minlength="2" maxlength="100" required placeholder="제목을 입력하세요">
+            </label>
+
+            <label class="cm-field">
+                <span class="cm-label">내용 <small class="cm-count" data-count-for="cnts">0/10000</small></span>
+                <textarea id="cnts" th:field="*{cnts}" rows="12" maxlength="10000" required
+                          placeholder="우리 댕댕이 이야기, 궁금한 점, 유용한 정보를 자유롭게 나눠 주세요.&#10;서로 존중하는 커뮤니티를 함께 만들어요 🐾"></textarea>
+            </label>
+
+            <div class="cm-field">
+                <span class="cm-label">사진 <small class="cm-count" data-photo-count>0/5</small></span>
+                <div class="cm-photos" data-max="5">
+                    <!-- 수정: 기존 사진 (✕ 누르면 빠짐) -->
+                    <div class="cm-photo" th:each="img : ${images}">
+                        <img th:src="@{/files/{id}(id=${img.fileId})}" alt="">
+                        <input type="hidden" name="keepFileIds" th:value="${img.fileId}">
+                        <button type="button" class="cm-photo-remove" aria-label="사진 빼기">✕</button>
+                    </div>
+                    <label class="cm-photo-add">
+                        <i class="fas fa-camera"></i>
+                        <span>사진 추가</span>
+                        <input type="file" name="images" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden>
+                    </label>
+                </div>
+                <p class="cm-hint">JPG·PNG·GIF·WEBP, 1장당 10MB까지</p>
+            </div>
+
+            <div class="cm-form-actions">
+                <a th:href="${postId != null} ? @{/board/{id}(id=${postId})} : @{/board}" class="cm-btn cm-btn-ghost">취소</a>
+                <button type="submit" class="cm-btn cm-btn-primary" th:text="${postId != null} ? '수정 완료' : '등록'">등록</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/community.js}" defer></script>
+</th:block>
+</body>
+</html>
