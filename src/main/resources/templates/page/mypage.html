@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>마이페이지</title>
+</head>
+<body>
+<!-- 마이페이지: 로그인 사용자 정보 (@navUserProvider, 상단 메뉴와 같은 출처) -->
+<div layout:fragment="content" th:with="me=${@navUserProvider.current()}">
+    <div class="page-wrap">
+        <section class="page-card" th:if="${me != null}">
+            <div class="mypage-profile">
+                <img th:if="${me.profileImg != null}" th:src="${me.profileImg}" alt="프로필 사진" class="nav-avatar" referrerpolicy="no-referrer">
+                <span th:unless="${me.profileImg != null}" class="nav-avatar nav-avatar-initial" th:text="${me.initial}">?</span>
+                <div class="mypage-profile-text">
+                    <h1><span th:text="${me.name}">사용자</span>님, 반가워요 🐾</h1>
+                    <p th:text="${me.email}">email</p>
+                    <span class="mypage-badge" th:if="${me.providerLabel != null}" th:text="${me.providerLabel} + ' 계정으로 로그인'">소셜 로그인</span>
+                </div>
+            </div>
+
+            <h2 class="mypage-section-title">계정 정보</h2>
+            <dl class="info-list">
+                <div><dt>이름</dt><dd th:text="${me.name}">-</dd></div>
+                <div><dt>이메일</dt><dd th:text="${me.email ?: '-'}">-</dd></div>
+                <div><dt>로그인 방식</dt><dd th:text="${me.providerLabel ?: '-'}">-</dd></div>
+            </dl>
+
+            <h2 class="mypage-section-title">바로가기</h2>
+            <div class="page-links" style="margin-top:0">
+                <a href="/main" class="page-link-tile"><i class="fas fa-house-user"></i>내 활동</a>
+                <a href="/roulette" class="page-link-tile"><i class="fas fa-dice"></i>룰렛 이벤트</a>
+                <a href="/compare" class="page-link-tile"><i class="fas fa-scale-balanced"></i>AI 답변 비교</a>
+                <a href="/contact" class="page-link-tile"><i class="fas fa-envelope"></i>문의하기</a>
+            </div>
+
+            <div class="page-actions" style="margin-top:2rem">
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> 로그아웃</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+</html>

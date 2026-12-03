@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${pageTitle}">준비 중</title>
+</head>
+<body>
+<!-- 아직 만들지 않은 메뉴의 공통 "준비 중" 화면 (PageController.comingSoon) -->
+<div layout:fragment="content">
+    <div class="page-wrap">
+        <section class="page-card page-center">
+            <div class="page-emoji" th:text="${pageEmoji}">🚧</div>
+            <h1 class="page-title"><span th:text="${pageTitle}">메뉴</span> 준비 중이에요</h1>
+            <p class="page-desc" th:text="${pageDescription}">곧 만나요!</p>
+            <div class="page-actions">
+                <a href="/" class="btn btn-primary"><i class="fas fa-home"></i> 홈으로</a>
+                <button type="button" class="btn btn-outline" onclick="history.length > 1 ? history.back() : location.assign('/')">
+                    <i class="fas fa-arrow-left"></i> 이전 화면
+                </button>
+            </div>
+
+            <div class="page-links">
+                <a href="/roulette" class="page-link-tile"><i class="fas fa-dice"></i>룰렛 이벤트</a>
+                <a href="/compare" class="page-link-tile"><i class="fas fa-scale-balanced"></i>AI 답변 비교</a>
+                <a href="/app-download" class="page-link-tile"><i class="fas fa-mobile-alt"></i>앱 다운로드</a>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+</html>
