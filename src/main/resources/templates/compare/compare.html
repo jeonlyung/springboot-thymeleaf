@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 답변 비교</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/compare.css}">
+    </th:block>
+</head>
+<body>
+<!--
+    AI 답변 비교 (ChatHub 방식)
+    왼쪽: 연결 대상별 모델 목록 / 가운데: 패널 격자(1·2·3·4분할) / 아래: 분할 선택 + 질문 입력
+    패널마다 모델을 고르고, 같은 질문을 동시에 보내 답변·속도를 나란히 본다.
+    대상·모델 목록은 /compare/targets (application.yml 의 compare.targets + 각 회사 모델 목록 API)
+    동작은 static/js/compare.js, 모양은 static/css/compare.css
+-->
+<div layout:fragment="content">
+    <div class="ch-app" id="chApp">
+
+        <!-- 사이드바: All-In-One + 대상별 모델 목록 -->
+        <aside class="ch-side" id="chSide" aria-label="모델 목록">
+            <div class="ch-brand">
+                <span class="ch-brand-logo"><i class="fas fa-scale-balanced"></i></span>
+                <span class="ch-brand-text">AI 비교</span>
+                <button type="button" class="ch-icon-btn ch-side-close" id="chSideClose" title="목록 닫기">
+                    <i class="fas fa-angles-left"></i>
+                </button>
+            </div>
+
+            <button type="button" class="ch-nav-item active" id="chAllInOne">
+                <i class="fas fa-table-cells-large"></i>
+                <span>All-In-One</span>
+            </button>
+
+            <!-- js 가 대상별 그룹(헤더 + 모델 목록)을 그린다 -->
+            <nav class="ch-model-nav" id="chModelNav"></nav>
+
+            <p class="ch-side-foot">
+                <i class="fas fa-shield-halved"></i>
+                질문은 선택한 외부 AI 회사로 전송됩니다. 개인정보·사내 기밀은 입력하지 마세요.
+                대화는 이 화면에만 있고 새로고침하면 사라집니다.
+            </p>
+        </aside>
+
+        <!-- 가운데: 패널 격자 + 입력 -->
+        <section class="ch-main">
+            <p class="ch-notice" id="chNotice" hidden></p>
+
+            <div class="ch-grid" id="chGrid" data-layout="4" aria-live="polite"></div>
+
+            <form class="ch-bar" id="chForm" autocomplete="off">
+                <button type="button" class="ch-icon-btn ch-side-open" id="chSideOpen" title="모델 목록">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <!-- 분할 선택: 1·2·3·4 패널 -->
+                <div class="ch-layouts" role="group" aria-label="화면 분할">
+                    <button type="button" class="ch-layout-btn" data-layout="1" title="1개"><span class="ch-mini l1"><i></i></span></button>
+                    <button type="button" class="ch-layout-btn" data-layout="2" title="2개"><span class="ch-mini l2"><i></i><i></i></span></button>
+                    <button type="button" class="ch-layout-btn" data-layout="3" title="3개"><span class="ch-mini l3"><i></i><i></i><i></i></span></button>
+                    <button type="button" class="ch-layout-btn" data-layout="4" title="4개"><span class="ch-mini l4"><i></i><i></i><i></i><i></i></span></button>
+                </div>
+
+                <div class="ch-input-wrap">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <textarea id="chInput" rows="1" maxlength="2000"
+                              placeholder="질문을 입력하면 선택한 AI 들에게 동시에 보냅니다 (Enter 전송 · Shift+Enter 줄바꿈)"></textarea>
+                </div>
+
+                <button type="button" class="ch-stop" id="chStop" hidden><i class="fas fa-stop"></i> 중지</button>
+                <button type="submit" class="ch-send" id="chSend">Send</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/compare.js}" defer></script>
+</th:block>
+</body>
+</html>

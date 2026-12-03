@@ -186,3 +186,61 @@ chatbot:
   model: ${AI_SERVING_MODEL:answer}       # 카탈로그 id 또는 별칭(answer/classify/agent)
   max-tokens: 1024
   rate-limit-per-minute: 20               # IP 당
+
+# AI 답변 비교(ChatHub 방식): 같은 질문을 여러 LLM 에 동시에 보내 나란히 비교. 로그인 사용자만 사용.
+# 외부 LLM 3종(OpenAI·Claude·Gemini)은 "API 키 환경변수만 넣으면" 동작한다.
+#   키가 들어오면 서버가 각 회사의 모델 목록 API 로 쓸 수 있는 모델을 조회해 화면 드롭다운에 채운다.
+#   기본 모델은 preferred-models 순서로 고르고, 목록 조회가 안 되면 preferred-models 를 그대로 쓴다.
+#   특정 모델로 고정하고 싶을 때만 *_MODEL 환경변수를 넣는다.
+# 키는 절대 여기 적지 말고 환경변수로만 넣을 것.
+#   provider: openai → OpenAI / Gemini(OpenAI 호환 주소) / ai-serving / vLLM / Ollama
+#   provider: claude → Anthropic
+compare:
+  enabled: ${COMPARE_ENABLED:true}
+  max-tokens: 1024
+  rate-limit-per-minute: 10               # 사용자당. 한 번 비교에 패널 수만큼 외부 API 가 불린다
+  response-timeout-seconds: 120
+  model-cache-minutes: 10                 # 모델 목록 재조회 주기
+  targets:
+    - id: openai
+      name: OpenAI
+      provider: openai
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      api-key: ${OPENAI_API_KEY:}
+      key-env: OPENAI_API_KEY
+      color: "#10A37F"
+      model: ${OPENAI_MODEL:}                       # 비우면 자동 선택
+      preferred-models: [gpt-5-mini, gpt-5, gpt-4.1-mini, gpt-4.1, gpt-4o-mini, gpt-4o]
+      model-include: "^(gpt-|o[0-9]|chatgpt-)"
+      model-exclude: "(audio|realtime|tts|transcribe|image|search|embedding|instruct|moderation|codex|computer-use|deep-research)"
+      max-tokens-field: max_completion_tokens       # OpenAI 최신 모델은 max_tokens 를 거부한다
+    - id: claude
+      name: Claude
+      provider: claude
+      api-key: ${ANTHROPIC_API_KEY:}
+      key-env: ANTHROPIC_API_KEY
+      color: "#D97757"
+      model: ${COMPARE_CLAUDE_MODEL:}
+      preferred-models: [claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5]
+      model-include: "^claude-"
+    - id: gemini
+      name: Gemini
+      provider: openai                              # Gemini 의 OpenAI 호환 주소를 쓴다
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      api-key: ${GEMINI_API_KEY:}
+      key-env: GEMINI_API_KEY
+      color: "#4285F4"
+      model: ${GEMINI_MODEL:}
+      preferred-models: [gemini-2.5-flash, gemini-2.5-pro, gemini-2.0-flash]
+      model-include: "^gemini-"
+      model-exclude: "(embedding|aqa|imagen|tts|image|live|native-audio|veo|learnlm|thinking-exp)"
+    - id: self                                      # 자체 구축 LLM (ai-serving 라우터, 키 없이 사내망)
+      name: 자체 LLM
+      provider: openai
+      base-url: ${AI_SERVING_BASE_URL:http://localhost:8000/v1}
+      api-key: ${AI_SERVING_API_KEY:}
+      key-env: AI_SERVING_BASE_URL
+      color: "#FF8C42"
+      model: ${COMPARE_SELF_MODEL:}
+      preferred-models: [answer]
+      temperature: 0.4
