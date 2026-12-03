@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>오류</title>
+</head>
+<body>
+<!--
+    공통 에러 화면 (templates/error.html). GlobalExceptionHandler(404·500 등) 와
+    Spring Boot 기본 에러 처리(/error: 보안 필터의 403 등)가 같은 이름("error")으로 함께 쓴다.
+    내부 예외 메시지는 절대 보여 주지 않는다 (서버 구조·경로 노출 방지).
+-->
+<div layout:fragment="content" th:with="code=${status != null ? status : 500}">
+    <div class="page-wrap">
+        <section class="page-card page-center">
+            <div class="page-emoji" th:text="${code == 404 ? '🐾' : (code == 403 ? '🔒' : '🛠️')}">🛠️</div>
+            <h1 class="page-title" th:switch="${code}">
+                <span th:case="404">페이지를 찾을 수 없어요</span>
+                <span th:case="403">접근 권한이 없어요</span>
+                <span th:case="*">일시적인 오류가 발생했어요</span>
+            </h1>
+            <p class="page-desc" th:switch="${code}">
+                <span th:case="404">주소가 바뀌었거나 없는 페이지예요. 메뉴에서 다시 찾아보세요.</span>
+                <span th:case="403">이 페이지를 볼 수 있는 권한이 없어요.</span>
+                <span th:case="*">잠시 후 다시 시도해 주세요. 계속되면 문의하기로 알려 주세요.</span>
+            </p>
+            <p class="page-desc" style="font-size:.85rem" th:text="'오류 코드 ' + ${code}">오류 코드</p>
+            <div class="page-actions">
+                <a href="/" class="btn btn-primary"><i class="fas fa-home"></i> 홈으로</a>
+                <button type="button" class="btn btn-outline" onclick="history.length > 1 ? history.back() : location.assign('/')">
+                    <i class="fas fa-arrow-left"></i> 이전 화면
+                </button>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+</html>
