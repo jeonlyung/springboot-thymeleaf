@@ -114,8 +114,10 @@ mybatis:
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 
 # JWT 설정
+# 서명 키는 환경변수 JWT_SECRET 으로만 넣는다 (로컬: git-workspace/value.env, IntelliJ 실행 설정이 읽음).
+# 키가 없거나 64바이트 미만이면 앱이 뜨지 않는다. 새 키: openssl rand -hex 64
 jwt:
-  secret: your-256-bit-secret-key-for-jwt-token-generation-change-this-in-production-environment-please-use-strong-random-key
+  secret: ${JWT_SECRET:}
   access-token-expiration: 3600000      # 1시간 (밀리초)
   refresh-token-expiration: 604800000   # 7일 (밀리초)
 

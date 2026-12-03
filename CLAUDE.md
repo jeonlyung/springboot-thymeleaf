@@ -22,6 +22,7 @@ There is no separate lint task configured; rely on `test`/`build` to catch issue
 ### Required environment/config before running locally
 
 `application.yml` pulls secrets from env vars / system properties that have no defaults in-repo:
+- `JWT_SECRET` — JWT 서명 키 (필수). 없거나 64바이트 미만이거나 예전에 공개됐던 키면 `JwtProperties` 가 기동을 막는다. 생성: `openssl rand -hex 64`. 로컬은 `../value.env` (IntelliJ 실행 설정이 읽음). 절대 yml·코드에 값을 적지 말 것. 테스트(`SpringbootThymeleafApplicationTests`)는 매번 무작위 키를 넣는다.
 - `DB_ID`, `DB_PASSWORD` — MariaDB (`jdbc:mariadb://localhost:3306/dangdang_db`)
 - `GOOGLE_CLIENT_ID`/`GOOGLE_SECRET_KEY`, `NAVER_CLIENT_ID`/`NAVER_SECRET_KEY`, `KAKAO_CLIENT_ID`/`KAKAO_SECRET_KEY` — OAuth2 login providers
 - Redis expected at `localhost:6379` (no password by default)
