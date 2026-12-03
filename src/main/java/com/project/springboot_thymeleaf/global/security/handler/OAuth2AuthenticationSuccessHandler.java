@@ -1,6 +1,7 @@
 package com.project.springboot_thymeleaf.global.security.handler;
 
 import com.project.springboot_thymeleaf.biz.login.dto.CustomOAuth2User;
+import com.project.springboot_thymeleaf.global.security.SecurityProperties;
 import com.project.springboot_thymeleaf.global.security.jwt.JwtTokenProvider;
 import com.project.springboot_thymeleaf.global.security.jwt.RefreshTokenService;
 import jakarta.servlet.ServletException;
@@ -28,6 +29,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final SecurityProperties securityProperties;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -63,12 +65,15 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     /**
      * HttpOnly, Secure Cookie 생성 (CSRF 및 XSS 방지)
      */
-    private void addTokenCookie(HttpServletResponse response, String name, String value, int maxAge) {
+    void addTokenCookie(HttpServletResponse response, String name, String value, int maxAge) {
         Cookie cookie = new Cookie(name, value);
         cookie.setHttpOnly(true); // JavaScript 접근 차단 (XSS 방지)
-        cookie.setSecure(false); // HTTPS에서만 전송 (production에서는 true)
+        cookie.setSecure(securityProperties.isCookieSecure()); // 운영(HTTPS)에서는 COOKIE_SECURE=true
         cookie.setPath("/");
         cookie.setMaxAge(maxAge);
+        // CSRF 방어: 다른 사이트에서 보낸 POST(글 삭제·채팅 등)에는 로그인 쿠키가 따라가지 않게.
+        // 브라우저 기본값에 기대지 않고 명시한다 (CSRF 토큰은 SecurityConfig 에서 꺼 둔 상태)
+        cookie.setAttribute("SameSite", "Lax");
         response.addCookie(cookie);
     }
 }

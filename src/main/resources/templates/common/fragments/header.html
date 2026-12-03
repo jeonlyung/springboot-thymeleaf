@@ -21,66 +21,118 @@
     <!-- 커스텀 스타일 -->
     <link th:href="@{/css/common.css}" rel="stylesheet">
     <link th:href="@{/css/main.css}" rel="stylesheet">
+    <!-- 상단 메뉴·사이드 메뉴·푸터 반응형 (main.css 뒤에 와야 덮어쓴다) -->
+    <link th:href="@{/css/layout.css}" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+    <meta name="theme-color" content="#FF8C42">
 </head>
 
 <body>
-<nav th:fragment="headerNav" class="navbar">
+<!--
+    상단 메뉴 + 사이드 메뉴(드로어)
+    · 넓은 화면(1025px 이상): 가로 메뉴
+    · 좁은 화면: 왼쪽 ☰ 버튼 → 사이드 메뉴가 왼쪽에서 열린다 (static/js/nav.js)
+    로그인 사용자 정보는 @navUserProvider 로 가져온다 (에러 페이지에서도 동작하게)
+-->
+<th:block th:fragment="headerNav" th:with="navUser=${@navUserProvider.current()}">
+<nav class="navbar" aria-label="주 메뉴">
     <div class="navbar-container">
+        <!-- 햄버거(☰) 버튼: 좁은 화면에서만 보인다 -->
+        <button type="button" class="nav-toggle" id="navToggle"
+                aria-label="전체 메뉴 열기" aria-expanded="false" aria-controls="navDrawer">
+            <span></span><span></span><span></span>
+        </button>
+
         <!-- 로고 -->
         <a href="/" class="navbar-logo">
             <span class="logo-icon">🐶</span>
             <span class="logo-text">댕댕이월드</span>
         </a>
 
-        <!-- 네비게이션 메뉴 -->
+        <!-- 가로 메뉴 (넓은 화면) -->
         <div class="navbar-menu">
-            <a href="/" class="navbar-link" title="홈">
-                <i class="fas fa-home"></i>
-                <span class="navbar-link-text">홈</span>
-            </a>
-            <a href="/roulette" class="navbar-link" title="룰렛">
-                <i class="fas fa-dice"></i>
-                <span class="navbar-link-text">룰렛</span>
-            </a>
-            <a href="/compare" class="navbar-link" title="AI 답변 비교">
-                <i class="fas fa-scale-balanced"></i>
-                <span class="navbar-link-text">AI 비교</span>
-            </a>
-            <a href="/board" class="navbar-link" title="커뮤니티">
-                <i class="fas fa-comments"></i>
-                <span class="navbar-link-text">커뮤니티</span>
-            </a>
-            <a href="/gallery" class="navbar-link" title="댕스토리">
-                <i class="fas fa-images"></i>
-                <span class="navbar-link-text">댕스토리</span>
-            </a>
-            <a href="/market" class="navbar-link" title="중고장터">
-                <i class="fas fa-store"></i>
-                <span class="navbar-link-text">중고장터</span>
-            </a>
+            <a href="/" class="navbar-link" data-nav="/ /main"><i class="fas fa-home"></i><span class="navbar-link-text">홈</span></a>
+            <a href="/roulette" class="navbar-link" data-nav="/roulette"><i class="fas fa-dice"></i><span class="navbar-link-text">룰렛</span></a>
+            <a href="/compare" class="navbar-link" data-nav="/compare"><i class="fas fa-scale-balanced"></i><span class="navbar-link-text">AI 비교</span></a>
+            <a href="/board" class="navbar-link" data-nav="/board"><i class="fas fa-comments"></i><span class="navbar-link-text">커뮤니티</span></a>
+            <a href="/gallery" class="navbar-link" data-nav="/gallery"><i class="fas fa-images"></i><span class="navbar-link-text">댕스토리</span></a>
+            <a href="/market" class="navbar-link" data-nav="/market"><i class="fas fa-store"></i><span class="navbar-link-text">중고장터</span></a>
+        </div>
 
-            <!-- 로그인 상태에 따라 다른 메뉴 표시 -->
-            <div class="navbar-auth" sec:authorize="isAnonymous()">
-                <a href="/login" class="btn btn-primary">
-                    <i class="fas fa-sign-in-alt"></i>
-                    <span class="btn-text">로그인</span>
-                </a>
-            </div>
-
-            <div class="navbar-auth" sec:authorize="isAuthenticated()">
-                <a href="/mypage" class="navbar-link" title="마이페이지">
-                    <i class="fas fa-user-circle"></i>
-                    <span class="navbar-link-text">마이페이지</span>
-                </a>
-                <form th:action="@{/logout}" method="post" class="navbar-logout-form">
-                    <button type="submit" class="btn btn-danger btn-sm">
-                        <i class="fas fa-sign-out-alt"></i>
-                        <span class="btn-text">로그아웃</span>
-                    </button>
-                </form>
-            </div>
+        <!-- 로그인 상태 -->
+        <div class="navbar-auth" th:if="${navUser == null}">
+            <a href="/login" class="btn btn-primary btn-sm"><i class="fas fa-sign-in-alt"></i><span class="btn-text">로그인</span></a>
+        </div>
+        <div class="navbar-auth" th:if="${navUser != null}">
+            <a href="/mypage" class="nav-avatar-link" data-nav="/mypage" title="마이페이지">
+                <img th:if="${navUser.profileImg != null}" th:src="${navUser.profileImg}" alt="" class="nav-avatar" referrerpolicy="no-referrer">
+                <span th:unless="${navUser.profileImg != null}" class="nav-avatar nav-avatar-initial" th:text="${navUser.initial}">?</span>
+                <span class="nav-avatar-name" th:text="${navUser.name}">사용자</span>
+            </a>
+            <form th:action="@{/logout}" method="post" class="navbar-logout-form">
+                <button type="submit" class="btn btn-danger btn-sm" title="로그아웃">
+                    <i class="fas fa-sign-out-alt"></i><span class="btn-text">로그아웃</span>
+                </button>
+            </form>
         </div>
     </div>
 </nav>
+
+<!-- 사이드 메뉴 뒤쪽 어두운 배경 (누르면 닫힘) -->
+<div class="nav-backdrop" id="navBackdrop" hidden></div>
+
+<!-- 사이드 메뉴(드로어) -->
+<aside class="nav-drawer" id="navDrawer" aria-label="전체 메뉴" aria-hidden="true" tabindex="-1">
+    <div class="nav-drawer-head">
+        <a href="/" class="navbar-logo"><span class="logo-icon">🐶</span><span class="logo-text">댕댕이월드</span></a>
+        <button type="button" class="nav-drawer-close" id="navClose" aria-label="메뉴 닫기"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <!-- 사용자 카드 -->
+    <a th:if="${navUser != null}" href="/mypage" class="nav-user-card">
+        <img th:if="${navUser.profileImg != null}" th:src="${navUser.profileImg}" alt="" class="nav-avatar lg" referrerpolicy="no-referrer">
+        <span th:unless="${navUser.profileImg != null}" class="nav-avatar nav-avatar-initial lg" th:text="${navUser.initial}">?</span>
+        <span class="nav-user-text">
+            <strong th:text="${navUser.name}">사용자</strong>
+            <small th:text="${navUser.email}">email</small>
+        </span>
+        <i class="fas fa-chevron-right"></i>
+    </a>
+    <div th:if="${navUser == null}" class="nav-guest-card">
+        <p>로그인하고 댕댕이 친구들을 만나보세요 🐾</p>
+        <a href="/login" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> 로그인</a>
+    </div>
+
+    <nav class="nav-drawer-menu" aria-label="서비스">
+        <p class="nav-drawer-title">서비스</p>
+        <a href="/" data-nav="/ /main"><i class="fas fa-home"></i>홈</a>
+        <a href="/roulette" data-nav="/roulette"><i class="fas fa-dice"></i>룰렛 이벤트</a>
+        <a href="/compare" data-nav="/compare"><i class="fas fa-scale-balanced"></i>AI 답변 비교</a>
+        <a href="/board" data-nav="/board"><i class="fas fa-comments"></i>커뮤니티</a>
+        <a href="/gallery" data-nav="/gallery"><i class="fas fa-images"></i>댕스토리</a>
+        <a href="/market" data-nav="/market"><i class="fas fa-store"></i>중고장터</a>
+        <a href="/app-download" data-nav="/app-download"><i class="fas fa-mobile-alt"></i>앱 다운로드</a>
+        <a th:if="${navUser != null}" href="/mypage" data-nav="/mypage"><i class="fas fa-user-circle"></i>마이페이지</a>
+
+        <p class="nav-drawer-title">고객지원</p>
+        <a href="/notice" data-nav="/notice"><i class="fas fa-bullhorn"></i>공지사항</a>
+        <a href="/faq" data-nav="/faq"><i class="fas fa-circle-question"></i>자주 묻는 질문</a>
+        <a href="/contact" data-nav="/contact"><i class="fas fa-envelope"></i>문의하기</a>
+
+        <th:block th:if="${navUser != null and navUser.admin}">
+            <p class="nav-drawer-title">관리 (관리자만)</p>
+            <a href="/redis/dashboard" data-nav="/redis/dashboard"><i class="fas fa-database"></i>Redis 대시보드</a>
+        </th:block>
+    </nav>
+
+    <div class="nav-drawer-foot" th:if="${navUser != null}">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> 로그아웃</button>
+        </form>
+    </div>
+</aside>
+
+<script th:src="@{/js/nav.js}" defer></script>
+</th:block>
 </body>
 </html>

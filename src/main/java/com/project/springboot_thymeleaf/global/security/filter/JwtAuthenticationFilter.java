@@ -2,6 +2,7 @@ package com.project.springboot_thymeleaf.global.security.filter;
 
 import com.project.springboot_thymeleaf.biz.login.dto.CustomOAuth2User;
 import com.project.springboot_thymeleaf.biz.login.dto.MemberDto;
+import com.project.springboot_thymeleaf.global.security.SecurityProperties;
 import com.project.springboot_thymeleaf.global.security.jwt.JwtTokenProvider;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -36,6 +37,7 @@ import java.util.stream.Collectors;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final SecurityProperties securityProperties;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -57,6 +59,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 List<SimpleGrantedAuthority> authorities = Arrays.stream(authoritiesStr.split(","))
                         .map(SimpleGrantedAuthority::new)
                         .collect(Collectors.toList());
+                // 관리자 권한은 토큰이 아니라 설정(ADMIN_EMAILS)으로 매 요청 판단한다 (목록에서 빼면 즉시 회수)
+                if (securityProperties.isAdmin(email)) {
+                    authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+                }
 
                 // MemberDto 생성
                 MemberDto memberDto = MemberDto.builder()

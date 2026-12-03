@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redis 대시보드</title>
@@ -730,6 +731,29 @@
         /* 선택된 행 하이라이트 */
         tbody tr.selected { background: rgba(56,189,248,.08) !important; }
         tbody tr.selected .td-key { color: #7dd3fc; }
+        /* ── 제목 (예전엔 class="header h1" 이라 .header 스타일이 겹쳐 글자가 깨졌다) ── */
+        .header-title {
+            font-size: 1rem; font-weight: 700; color: #e8f4ff;
+            letter-spacing: -.02em; white-space: nowrap;
+        }
+
+        /* ── 모바일 ── */
+        @media (max-width: 720px) {
+            .header {
+                height: auto; padding: 12px 16px;
+                flex-wrap: wrap; row-gap: 10px;
+            }
+            .header-right { margin-left: 0; width: 100%; justify-content: space-between; }
+            .container { padding: 16px 14px 32px; }
+            /* 세로로 쌓을 때 align-items:flex-start 면 표 영역이 표 너비(620px)만큼 커져 화면 밖으로 나간다 */
+            .content-layout { flex-direction: column; align-items: stretch; }
+            .table-section { width: 100%; }
+            .detail-panel:not(.open) { display: none; }      /* 닫힌 상세 패널이 가로 넘침을 만들지 않게 */
+            .detail-panel.open, .detail-inner { width: 100%; }
+            .detail-inner { position: static; }
+            .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }  /* 표는 옆으로 밀어서 보기 */
+            .table-wrap table { min-width: 620px; }
+        }
     </style>
 </head>
 <body>
@@ -739,7 +763,7 @@
     <div class="header-logo">
         <div class="header-logo-icon">🗄️</div>
         <div>
-            <div class="header h1" style="font-size:1rem;font-weight:700;color:#e8f4ff;letter-spacing:-.02em;">Redis 대시보드</div>
+            <div class="header-title">Redis 대시보드</div>
             <div class="header-sub">실시간 키 관리 · Spring Boot</div>
         </div>
     </div>

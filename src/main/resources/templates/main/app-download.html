@@ -1,125 +1,139 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APP다운로드</title>
+    <title>댕댕이월드 앱 다운로드</title>
+    <meta name="theme-color" content="#FF8C42">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", "맑은 고딕", sans-serif;
-            background: #2f3a52;
-            color: #202124;
+            font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+            background: linear-gradient(160deg, #FFF5E6 0%, #FFE4CC 100%);
+            color: #2C3E50;
             min-height: 100vh;
             padding: 24px 12px;
         }
         .wrap {
-            width: min(100%, 420px);
+            width: min(100%, 440px);
             margin: 0 auto;
-            background: #ececec;
-            border: 1px solid #c7c7c7;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            background: #fff;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(255, 126, 54, 0.18);
         }
         .header {
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
-            height: 58px;
-            border-bottom: 1px solid #d6d6d6;
-            background: #f2f2f2;
+            height: 60px;
+            background: #fff;
+            border-bottom: 1px solid #FFE8D6;
         }
         .header .back {
             position: absolute;
-            left: 10px;
+            left: 12px;
             top: 50%;
             transform: translateY(-50%);
-            border: 1px solid #cfcfcf;
-            border-radius: 4px;
-            background: #fff;
-            color: #666;
-            width: 28px;
-            height: 28px;
+            width: 40px;
+            height: 40px;
             display: grid;
             place-items: center;
+            border-radius: 12px;
+            color: #2C3E50;
             text-decoration: none;
-            font-size: 14px;
+            font-size: 18px;
         }
-        .header h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.04em; color: #3d3d3d; }
+        .header .back:hover { background: #FFF5EE; }
+        .header h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
 
         .content { padding: 0 0 24px; }
         .platform-view { display: none; }
         .platform-view.active { display: block; }
 
-        .hero {
-            width: 100%;
-            display: block;
-        }
+        .hero { width: 100%; display: block; }
 
         .download-zone {
-            background: #1f1f1f;
-            padding: 12px 16px 16px;
+            padding: 16px 16px 8px;
+            background: #fff;
+            position: sticky;
+            top: 0;
+            z-index: 5;
         }
         .download-btn {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 10px;
             width: 100%;
-            height: 56px;
-            border-radius: 12px;
-            background: linear-gradient(180deg, #ffffff 0%, #d6d6d6 100%);
-            color: #2b2b2b;
-            font-size: 26px;
-            font-weight: 700;
+            height: 58px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #FF8C42 0%, #FF7E36 100%);
+            color: #fff;
+            font-size: 19px;
+            font-weight: 800;
             text-decoration: none;
-            border: 1px solid #999;
+            box-shadow: 0 8px 20px rgba(255, 126, 54, 0.35);
             cursor: pointer;
         }
+        .download-btn:active { transform: translateY(1px); }
         .download-btn .go {
             display: inline-grid;
             place-items: center;
-            width: 32px;
-            height: 32px;
+            min-width: 40px;
+            height: 28px;
+            padding: 0 8px;
             border-radius: 999px;
-            background: #1dc9be;
-            color: #fff;
-            font-size: 18px;
-            font-weight: 800;
-            line-height: 1;
+            background: #fff;
+            color: #FF7E36;
+            font-size: 14px;
+            font-weight: 900;
+        }
+        .platform-note {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 13px;
+            color: #8B95A1;
         }
 
-        .guide {
-            padding: 18px 16px 0;
-        }
-        .guide-gallery {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
+        .guide { padding: 16px 16px 0; }
+        .guide-gallery { display: flex; flex-direction: column; gap: 14px; }
         .guide-gallery img {
             width: 100%;
             display: block;
-            border: 1px solid #d1d1d1;
+            border-radius: 16px;
+            border: 1px solid #FFE8D6;
             background: #fff;
         }
 
         .pc-box {
             margin: 18px 16px 0;
-            border: 1px solid #d1d1d1;
-            background: #fff;
-            padding: 16px;
+            border-radius: 16px;
+            background: #FFF8F2;
+            padding: 20px 16px;
             text-align: center;
         }
-        .pc-box h2 { font-size: 20px; margin-bottom: 8px; }
-        .pc-box p { font-size: 15px; line-height: 1.4; color: #555; }
-        .pc-box .hint { margin-top: 10px; font-size: 13px; color: #777; }
+        .pc-box h2 { font-size: 19px; margin-bottom: 8px; }
+        .pc-box p { font-size: 15px; line-height: 1.5; color: #4E5968; }
+        .pc-box .hint { margin-top: 10px; font-size: 13px; color: #8B95A1; }
+        .pc-box .home-link {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 10px 18px;
+            border-radius: 12px;
+            background: #2C3E50;
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .pc-features { padding: 16px 16px 0; }
+        .pc-features img { width: 100%; display: block; border-radius: 16px; border: 1px solid #FFE8D6; }
 
         @media (max-width: 480px) {
             body { padding: 0; }
-            .wrap { width: 100%; min-height: 100vh; }
-            .header h1 { font-size: 28px; }
-            .download-btn { font-size: 24px; }
+            .wrap { width: 100%; min-height: 100vh; border-radius: 0; box-shadow: none; }
         }
     </style>
 </head>
@@ -127,22 +141,23 @@
 <div class="wrap">
     <header class="header">
         <a href="javascript:history.back()" class="back" aria-label="뒤로가기">◀</a>
-        <h1>APP다운로드</h1>
+        <h1>댕댕이월드 앱 다운로드</h1>
     </header>
 
     <main class="content">
-        <img id="hero-image" class="hero" src="./images/app-download/app_1.jpg" alt="더비온2.0 앱 안내">
+        <img id="hero-image" class="hero" src="/images/app-download/ddwd-hero.svg" alt="댕댕이월드 앱 - 커뮤니티, 중고장터, AI 비교, 룰렛 이벤트를 한 손에">
 
         <section id="view-android" class="platform-view" aria-label="Android 다운로드 안내">
             <div class="download-zone">
                 <a id="btn-android" class="download-btn" href="#" type="application/vnd.android.package-archive">
-                    더비온2.0 다운로드 <span class="go">GO</span>
+                    🐶 댕댕이월드 앱 다운로드 <span class="go">GO</span>
                 </a>
+                <p class="platform-note">Android 8.0 이상 · 설치 파일(APK) 직접 설치</p>
             </div>
             <div class="guide">
                 <div class="guide-gallery">
-                    <img id="android-guide-1" src="./images/app-download/android-guide.svg" alt="안드로이드 더비온2.0 설치 안내 이미지 1">
-                    <img id="android-guide-2" src="./images/app-download/app_2.jpg" alt="안드로이드 더비온2.0 설치 안내 이미지 2">
+                    <img id="android-guide-1" src="/images/app-download/ddwd-android-guide.svg" alt="안드로이드 설치 방법: 다운로드 버튼, 설치 파일 열기, 출처를 알 수 없는 앱 허용, 설치 후 로그인">
+                    <img id="android-guide-2" src="/images/app-download/ddwd-features.svg" alt="댕댕이월드 앱 기능: 커뮤니티, 중고장터, 1:1 채팅">
                 </div>
             </div>
         </section>
@@ -150,22 +165,27 @@
         <section id="view-ios" class="platform-view" aria-label="iOS 다운로드 안내">
             <div class="download-zone">
                 <a id="btn-ios" class="download-btn" href="#" role="button">
-                    더비온2.0 다운로드 <span class="go">GO</span>
+                    🐶 댕댕이월드 앱 다운로드 <span class="go">GO</span>
                 </a>
+                <p class="platform-note">iOS 15 이상 · 설치 후 '기기 관리'에서 신뢰 설정이 필요해요</p>
             </div>
             <div class="guide">
                 <div class="guide-gallery">
-                    <img id="ios-guide-1" src="./images/app-download/app_2.jpg" alt="iOS 더비온2.0 설치 안내 이미지 1">
-                    <img id="ios-guide-2" src="./images/app-download/ios-guide.svg" alt="iOS 더비온2.0 설치 안내 이미지 2">
+                    <img id="ios-guide-1" src="/images/app-download/ddwd-ios-guide.svg" alt="아이폰 설치 방법: 다운로드 버튼, 홈 화면에서 설치 확인, 개발자 신뢰하기, 앱 열고 로그인">
+                    <img id="ios-guide-2" src="/images/app-download/ddwd-features.svg" alt="댕댕이월드 앱 기능: 커뮤니티, 중고장터, 1:1 채팅">
                 </div>
             </div>
         </section>
 
         <section id="view-pc" class="platform-view" aria-label="PC 다운로드 안내">
             <div class="pc-box">
-                <h2>PC 접속 안내</h2>
-                <p>모바일 앱 설치는 스마트폰에서만 가능합니다.</p>
-                <p class="hint">휴대폰에서 이 페이지를 열어 설치를 진행해 주세요.</p>
+                <h2>📱 휴대폰에서 열어 주세요</h2>
+                <p>댕댕이월드 앱은 스마트폰(안드로이드·아이폰)에서 설치할 수 있어요.</p>
+                <p class="hint">휴대폰 브라우저에서 이 페이지 주소로 접속하면 설치 버튼이 나타나요.<br>PC 에서는 웹사이트로 모든 기능을 그대로 이용할 수 있어요.</p>
+                <a href="/" class="home-link">웹으로 계속 이용하기</a>
+            </div>
+            <div class="pc-features">
+                <img src="/images/app-download/ddwd-features.svg" alt="댕댕이월드 앱 기능: 커뮤니티, 중고장터, 1:1 채팅">
             </div>
         </section>
     </main>
@@ -181,11 +201,11 @@
         androidApkUrl: 'apk다운로드 URL',
         iosInstallUrl: 'plist다운로드 URL',
         image: {
-            hero: './images/app-download/app_1.jpg',
-            androidGuide1: './images/app-download/android-guide.svg',
-            androidGuide2: './images/app-download/app_2.jpg',
-            iosGuide1: './images/app-download/app_2.jpg',
-            iosGuide2: './images/app-download/ios-guide.svg'
+            hero: '/images/app-download/ddwd-hero.svg',
+            androidGuide1: '/images/app-download/ddwd-android-guide.svg',
+            androidGuide2: '/images/app-download/ddwd-features.svg',
+            iosGuide1: '/images/app-download/ddwd-ios-guide.svg',
+            iosGuide2: '/images/app-download/ddwd-features.svg'
         }
     };
 
@@ -228,7 +248,7 @@
         pcView.classList.remove('active');
         iosButton.addEventListener('click', function(event) {
             event.preventDefault();
-            if (window.confirm('더비온을 설치하시겠습니까?')) {
+            if (window.confirm('댕댕이월드 앱을 설치하시겠습니까?')) {
                 window.location.href = APP_DOWNLOAD_CONFIG.iosInstallUrl;
             }
         });
@@ -242,7 +262,10 @@
     }
 
     var userAgent = (navigator.userAgent || '').toLowerCase();
-    var isIos = /iphone|ipad|ipod|macintosh|mac os/.test(userAgent);
+    // 예전엔 'macintosh' 만 보고 iOS 로 판단해서 맥 PC 에서도 아이폰 설치 화면이 떴다.
+    // iPadOS 13+ 는 데스크톱 맥처럼 보이므로, 맥 + 터치 가능일 때만 iPad 로 본다.
+    var isIpadOs = /macintosh/.test(userAgent) && navigator.maxTouchPoints > 1;
+    var isIos = /iphone|ipad|ipod/.test(userAgent) || isIpadOs;
     var isAndroid = /android/.test(userAgent);
 
     applyConfigToUi();

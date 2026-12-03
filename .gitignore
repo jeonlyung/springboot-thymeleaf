@@ -50,3 +50,6 @@ out/
 .env
 .env.*
 !.env.example
+
+### 업로드 파일 (게시글·상품 사진) ###
+/uploads/
