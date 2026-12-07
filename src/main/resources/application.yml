@@ -5,7 +5,7 @@ spring:
   # 데이터베이스 설정 (MariaDB)
   datasource:
     driver-class-name: org.mariadb.jdbc.Driver
-    url: jdbc:mariadb://localhost:3306/dangdang_db?characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/dangdang_db?characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
     username: ${DB_ID}
     password: ${DB_PASSWORD}
     hikari:
@@ -92,9 +92,9 @@ spring:
   # Redis 설정
   data:
     redis:
-      host: localhost
-      port: 6379
-      password:                          # 비밀번호 없으면 빈 칸
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}       # 비밀번호 없으면 빈 칸 (value.env 의 REDIS_PASSWORD)
       timeout: 5000ms                    # 연결 타임아웃
       lettuce:
         pool:
@@ -132,19 +132,17 @@ jwt:
   access-token-expiration: 3600000      # 1시간 (밀리초)
   refresh-token-expiration: 604800000   # 7일 (밀리초)
 
-# SFTP 설정
+# SFTP 설정. 계정·비밀번호는 value.env 로만 넣는다 (SFTP_HOSTS 는 쉼표로 여러 대)
 sftp:
-  hosts:
-    - sftp-server-1.example.com
-    - sftp-server-2.example.com
-  port: 22
-  user: your-sftp-username
-  password: your-sftp-password
+  hosts: ${SFTP_HOSTS:sftp-server-1.example.com,sftp-server-2.example.com}
+  port: ${SFTP_PORT:22}
+  user: ${SFTP_USER:}
+  password: ${SFTP_PASSWORD:}
   download:
-    host: sftp-download.example.com
-    port: 22
-    user: your-download-username
-    password: your-download-password
+    host: ${SFTP_DOWNLOAD_HOST:sftp-download.example.com}
+    port: ${SFTP_DOWNLOAD_PORT:22}
+    user: ${SFTP_DOWNLOAD_USER:}
+    password: ${SFTP_DOWNLOAD_PASSWORD:}
     local-path: /tmp/downloads
 
 # 로깅 설정
