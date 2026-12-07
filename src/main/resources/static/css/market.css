@@ -573,6 +573,7 @@ body:has(.mkt-chat) #chatbotOpenButton { display: none !important; }
 
 .mkt-photo-add i { font-size: 1.35rem; }
 .mkt-hint { color: #8B95A1; font-size: 0.8rem; margin-top: -0.5rem; }
+.mkt-required { color: #E8590C; font-weight: 700; margin-right: 0.25rem; }
 .mkt-form-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
 .mkt-alert {
