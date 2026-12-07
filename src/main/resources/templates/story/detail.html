@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${d.post.title}">스토리</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/community.css}">
+        <link rel="stylesheet" th:href="@{/css/story.css}">
+    </th:block>
+</head>
+<body>
+<!-- 댕스토리 글 보기 (블로그 본문): 대표 사진 · 글/사진 · 공감 · 작가 소개 · 이전/다음 글 · 댓글 (StoryController.detail) -->
+<div layout:fragment="content" th:with="p=${d.post}">
+    <div class="st-read">
+        <div class="cm-toast" th:if="${toast != null}" th:text="${toast}" role="status"></div>
+
+        <nav class="cm-crumb">
+            <a th:href="@{/gallery}">댕스토리</a>
+            <i class="fas fa-chevron-right"></i>
+            <a th:href="@{/gallery(ctgy=${p.ctgyCd})}" th:text="${p.categoryLabel}">카테고리</a>
+        </nav>
+
+        <article class="st-article">
+            <header class="st-article-head">
+                <span class="st-pill" th:text="${p.categoryEmoji + ' ' + p.categoryLabel}">일상</span>
+                <h1 th:text="${p.title}">제목</h1>
+                <div class="st-article-meta">
+                    <span class="st-avatar" th:text="${p.writerInitial}">글</span>
+                    <div>
+                        <strong th:text="${p.writerNm}">글쓴이</strong>
+                        <span th:if="${p.dogNm != null}" class="st-dog" th:text="'· 🐶 ' + ${p.dogNm}">· 🐶 콩이</span>
+                        <div class="cm-meta">
+                            <span th:text="${p.regDate}" th:title="${p.regDateTime}">2026년 12월 7일</span>
+                            <span th:if="${p.edited}">수정됨</span>
+                            <span th:text="${p.readMinutes} + '분 읽기'">1분 읽기</span>
+                            <span>조회 <b th:text="${p.viewCnt}">0</b></span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <figure class="st-cover" th:if="${d.cover != null}">
+                <img th:src="@{/files/{id}(id=${d.cover.fileId})}" th:alt="${p.title}"
+                     th:attr="width=${d.cover.imgWidth},height=${d.cover.imgHeight}">
+            </figure>
+
+            <div class="st-content">
+                <th:block th:each="b : ${d.blocks}">
+                    <figure th:if="${b.photo}" class="st-figure">
+                        <a th:href="@{/files/{id}(id=${b.image.fileId})}" target="_blank" rel="noopener">
+                            <img th:src="@{/files/{id}(id=${b.image.fileId})}" alt="" loading="lazy"
+                                 th:attr="width=${b.image.imgWidth},height=${b.image.imgHeight}">
+                        </a>
+                    </figure>
+                    <p th:unless="${b.photo}" class="st-text" th:text="${b.text}">본문</p>
+                </th:block>
+            </div>
+
+            <div class="st-tagline" th:if="${p.dogNm != null}">
+                <span th:text="'#' + ${p.dogNm}">#콩이</span>
+                <span th:text="'#' + ${p.categoryLabel.replace('·', '')}">#일상</span>
+                <span>#댕스토리</span>
+            </div>
+
+            <div class="cm-actions st-actions">
+                <button type="button" class="cm-like" th:classappend="${d.liked} ? 'on'"
+                        th:attr="data-url=@{/gallery/{id}/like(id=${p.postId})},aria-pressed=${d.liked}">
+                    <i th:class="${d.liked} ? 'fas fa-heart' : 'far fa-heart'"></i>
+                    공감 <b class="cm-like-count" th:text="${p.likeCnt}">0</b>
+                </button>
+                <button type="button" class="cm-btn cm-btn-ghost" data-copy-link><i class="fas fa-link"></i> 링크 복사</button>
+                <span class="cm-spacer"></span>
+                <th:block th:if="${d.mine}">
+                    <a th:href="@{/gallery/{id}/edit(id=${p.postId})}" class="cm-btn cm-btn-ghost"><i class="fas fa-pen"></i> 수정</a>
+                    <form th:action="@{/gallery/{id}/delete(id=${p.postId})}" method="post" data-confirm="이 스토리를 삭제할까요?">
+                        <button type="submit" class="cm-btn cm-btn-danger"><i class="fas fa-trash"></i> 삭제</button>
+                    </form>
+                </th:block>
+            </div>
+        </article>
+
+        <!-- 작가 소개 + 같은 집사의 다른 이야기 -->
+        <section class="st-author">
+            <div class="st-author-head">
+                <span class="st-avatar lg" th:text="${p.writerInitial}">글</span>
+                <div>
+                    <small>이 스토리를 쓴 집사</small>
+                    <strong th:text="${p.writerNm}">글쓴이</strong>
+                    <p th:if="${p.dogNm != null}" th:text="${p.dogNm} + '의 일상을 기록하고 있어요 🐾'">콩이의 일상을 기록하고 있어요</p>
+                </div>
+            </div>
+            <div class="st-others" th:if="${!#lists.isEmpty(d.writerOthers)}">
+                <h3>이 집사의 다른 이야기</h3>
+                <div class="st-others-grid">
+                    <a th:each="o : ${d.writerOthers}" th:href="@{/gallery/{id}(id=${o.postId})}" class="st-mini">
+                        <div class="st-mini-thumb">
+                            <img th:if="${o.thumbFileId != null}" th:src="@{/files/{id}(id=${o.thumbFileId})}" alt="" loading="lazy">
+                            <span th:unless="${o.thumbFileId != null}" th:text="${o.categoryEmoji}">☀️</span>
+                        </div>
+                        <strong th:text="${o.title}">제목</strong>
+                        <small th:text="${o.regDate}">날짜</small>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 이전 / 다음 글 -->
+        <nav class="st-prevnext" th:if="${d.prev != null or d.next != null}" aria-label="이전·다음 스토리">
+            <a th:if="${d.prev != null}" th:href="@{/gallery/{id}(id=${d.prev.postId})}" class="prev">
+                <small><i class="fas fa-arrow-left"></i> 이전 스토리</small>
+                <strong th:text="${d.prev.title}">이전 글</strong>
+            </a>
+            <span th:unless="${d.prev != null}"></span>
+            <a th:if="${d.next != null}" th:href="@{/gallery/{id}(id=${d.next.postId})}" class="next">
+                <small>다음 스토리 <i class="fas fa-arrow-right"></i></small>
+                <strong th:text="${d.next.title}">다음 글</strong>
+            </a>
+        </nav>
+
+        <!-- 댓글 (커뮤니티와 같은 화면 부품) -->
+        <section class="cm-comments st-comments" id="comments">
+            <h2>댓글 <span th:text="${p.cmntCnt}">0</span></h2>
+
+            <ul class="cm-cmnt-list">
+                <li th:each="c : ${d.comments}" class="cm-cmnt">
+                    <th:block th:replace="~{::cmntBody(${c})}"></th:block>
+                    <ul class="cm-replies" th:if="${!#lists.isEmpty(c.replies)}">
+                        <li th:each="r : ${c.replies}" class="cm-cmnt reply">
+                            <th:block th:replace="~{::cmntBody(${r})}"></th:block>
+                        </li>
+                    </ul>
+                    <form class="cm-reply-form" th:id="'reply-' + ${c.cmntId}" hidden
+                          th:action="@{/gallery/{id}/comments(id=${p.postId})}" method="post">
+                        <input type="hidden" name="parentCmntId" th:value="${c.cmntId}">
+                        <textarea name="cnts" rows="2" maxlength="1000" required placeholder="답글을 입력하세요"></textarea>
+                        <button type="submit" class="cm-btn cm-btn-primary">등록</button>
+                    </form>
+                </li>
+            </ul>
+            <p class="cm-cmnt-empty" th:if="${#lists.isEmpty(d.comments)}">첫 댓글로 응원을 남겨 주세요 💌</p>
+
+            <form class="cm-cmnt-form" th:action="@{/gallery/{id}/comments(id=${p.postId})}" method="post">
+                <textarea name="cnts" rows="3" maxlength="1000" required placeholder="따뜻한 댓글을 남겨 주세요 (최대 1000자)"></textarea>
+                <button type="submit" class="cm-btn cm-btn-primary">댓글 등록</button>
+            </form>
+        </section>
+
+        <div class="cm-bottom-nav">
+            <a th:href="@{/gallery(ctgy=${p.ctgyCd})}" class="cm-btn cm-btn-ghost"><i class="fas fa-list"></i> 목록</a>
+            <a th:href="@{/gallery/write(ctgy=${p.ctgyCd})}" class="cm-btn cm-btn-primary"><i class="fas fa-feather-alt"></i> 스토리 쓰기</a>
+        </div>
+    </div>
+</div>
+
+<!-- 댓글 한 건 (원댓글·답글 공용) -->
+<th:block th:fragment="cmntBody(c)">
+    <div class="cm-cmnt-deleted" th:if="${c.deleted}">삭제된 댓글입니다.</div>
+    <th:block th:unless="${c.deleted}">
+        <div class="cm-cmnt-head">
+            <strong th:text="${c.writerNm}">글쓴이</strong>
+            <span class="cm-badge mini" th:if="${c.writerId == d.post.writerId}">작성자</span>
+            <span class="cm-cmnt-time" th:text="${c.timeAgo}">방금 전</span>
+        </div>
+        <p class="cm-cmnt-text" th:text="${c.cnts}">댓글</p>
+        <div class="cm-cmnt-actions">
+            <button type="button" th:attr="data-reply=${c.parentCmntId != null ? c.parentCmntId : c.cmntId}">답글</button>
+            <form th:if="${c.writerId == meId}" th:action="@{/gallery/comments/{cid}/delete(cid=${c.cmntId})}"
+                  method="post" data-confirm="댓글을 삭제할까요?">
+                <button type="submit">삭제</button>
+            </form>
+        </div>
+    </th:block>
+</th:block>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/community.js}" defer></script>
+</th:block>
+</body>
+</html>

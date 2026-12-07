@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${postId != null} ? '스토리 수정' : '스토리 쓰기'">스토리 쓰기</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/community.css}">
+        <link rel="stylesheet" th:href="@{/css/story.css}">
+    </th:block>
+</head>
+<body>
+<!-- 댕스토리 쓰기/수정 (사진 최대 10장, 본문 [사진N] 자리에 사진이 들어감) -->
+<div layout:fragment="content">
+    <div class="cm-page narrow">
+        <h1 class="cm-title" th:text="${postId != null} ? '스토리 수정' : '스토리 쓰기'">스토리 쓰기</h1>
+        <p class="cm-sub">사진과 글로 우리 댕댕이의 하루를 기록해요 ✍️</p>
+
+        <div class="cm-alert" th:if="${error != null}" th:text="${error}" role="alert">오류</div>
+
+        <form class="cm-form st-form" method="post" enctype="multipart/form-data"
+              th:action="${postId != null} ? @{/gallery/{id}/edit(id=${postId})} : @{/gallery/write}" th:object="${form}">
+
+            <fieldset class="cm-field">
+                <legend>카테고리</legend>
+                <div class="cm-chip-group">
+                    <label th:each="c : ${categories}" class="cm-chip">
+                        <input type="radio" name="ctgyCd" th:value="${c.code}" th:checked="*{ctgyCd} == ${c.code}" required>
+                        <span th:text="${c.emoji + ' ' + c.label}">일상</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <label class="cm-field">
+                <span class="cm-label">주인공 댕댕이 <small class="cm-count">선택</small></span>
+                <input type="text" id="dogNm" th:field="*{dogNm}" maxlength="20" placeholder="예) 콩이">
+            </label>
+
+            <label class="cm-field">
+                <span class="cm-label">제목 <small class="cm-count" data-count-for="title">0/100</small></span>
+                <input type="text" id="title" th:field="*{title}" minlength="2" maxlength="100" required placeholder="오늘의 이야기에 제목을 붙여 주세요">
+            </label>
+
+            <div class="cm-field">
+                <span class="cm-label">사진 <small class="cm-count" data-photo-count>0/10</small></span>
+                <div class="cm-photos st-photos" data-max="10">
+                    <!-- 수정: 기존 사진 (✕ 누르면 빠짐) -->
+                    <div class="cm-photo" th:each="img : ${images}">
+                        <img th:src="@{/files/{id}(id=${img.fileId})}" alt="">
+                        <input type="hidden" name="keepFileIds" th:value="${img.fileId}">
+                        <button type="button" class="cm-photo-remove" aria-label="사진 빼기">✕</button>
+                    </div>
+                    <label class="cm-photo-add">
+                        <i class="fas fa-camera"></i>
+                        <span>사진 추가</span>
+                        <input type="file" name="images" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden>
+                    </label>
+                </div>
+                <p class="cm-hint">
+                    첫 번째 사진이 대표 사진이 돼요. <b>사진을 누르면</b> 본문 커서 자리에 <code>[사진2]</code> 처럼 들어가고,
+                    글을 볼 때 그 자리에 사진이 나와요. 본문에 넣지 않은 사진은 글 끝에 붙어요. (JPG·PNG·GIF·WEBP, 1장당 10MB)
+                </p>
+            </div>
+
+            <label class="cm-field">
+                <span class="cm-label">이야기 <small class="cm-count" data-count-for="cnts">0/20000</small></span>
+                <textarea id="cnts" th:field="*{cnts}" rows="16" maxlength="20000" required
+                          placeholder="오늘 있었던 일, 처음 해 본 것, 알려 주고 싶은 꿀팁…&#10;우리 댕댕이 이야기를 자유롭게 들려주세요 🐾&#10;&#10;[사진2]&#10;&#10;사진 표시를 쓰면 그 자리에 사진이 들어가요."></textarea>
+            </label>
+
+            <div class="cm-form-actions">
+                <a th:href="${postId != null} ? @{/gallery/{id}(id=${postId})} : @{/gallery}" class="cm-btn cm-btn-ghost">취소</a>
+                <button type="submit" class="cm-btn cm-btn-primary" th:text="${postId != null} ? '수정 완료' : '발행하기'">발행하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script th:src="@{/js/community.js}" defer></script>
+    <script th:src="@{/js/story.js}" defer></script>
+</th:block>
+</body>
+</html>

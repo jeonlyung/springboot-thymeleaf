@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{common/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>댕스토리</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" th:href="@{/css/community.css}">
+        <link rel="stylesheet" th:href="@{/css/story.css}">
+    </th:block>
+</head>
+<body>
+<!-- 댕스토리 목록 (블로그 홈): 오늘의 스토리 · 카테고리/정렬/검색 · 글 카드 · 인기 스토리 사이드바 (StoryController.list) -->
+<div layout:fragment="content">
+    <div class="st-page">
+        <div class="cm-toast" th:if="${toast != null}" th:text="${toast}" role="status"></div>
+
+        <header class="st-head">
+            <div>
+                <p class="st-eyebrow">DANG STORY</p>
+                <h1 class="st-title">댕스토리</h1>
+                <p class="st-sub">우리 댕댕이의 하루를 블로그처럼 기록하고 나눠요 📖</p>
+            </div>
+            <a th:href="@{/gallery/write(ctgy=${search.ctgyCd})}" class="cm-btn cm-btn-primary st-write">
+                <i class="fas fa-feather-alt"></i><span>스토리 쓰기</span>
+            </a>
+        </header>
+
+        <!-- 오늘의 스토리 (첫 페이지·필터 없음·최신순일 때) -->
+        <a th:if="${featured != null}" th:href="@{/gallery/{id}(id=${featured.postId})}" class="st-featured">
+            <img th:src="@{/files/{id}(id=${featured.thumbFileId})}" alt="" class="st-featured-img">
+            <div class="st-featured-body">
+                <span class="st-pill light">✨ 오늘의 스토리 · <th:block th:text="${featured.categoryLabel}">일상</th:block></span>
+                <h2 th:text="${featured.title}">제목</h2>
+                <p th:text="${featured.excerpt}">요약</p>
+                <div class="st-byline light">
+                    <span class="st-avatar" th:text="${featured.writerInitial}">글</span>
+                    <strong th:text="${featured.writerNm}">글쓴이</strong>
+                    <span th:if="${featured.dogNm != null}" th:text="'🐶 ' + ${featured.dogNm}">🐶 콩이</span>
+                    <span th:text="${featured.regDate}">2026년 12월 7일</span>
+                </div>
+            </div>
+        </a>
+
+        <div class="st-layout">
+            <section class="st-main" aria-label="스토리 목록">
+                <div class="st-toolbar">
+                    <nav class="cm-tabs st-tabs" aria-label="카테고리">
+                        <a th:href="@{/gallery(sort=${search.sortKey})}" th:classappend="${search.ctgyCd == null} ? 'active'">전체</a>
+                        <a th:each="c : ${categories}" th:href="@{/gallery(ctgy=${c.code},sort=${search.sortKey})}"
+                           th:classappend="${search.ctgyCd == c.code} ? 'active'" th:text="${c.emoji + ' ' + c.label}">카테고리</a>
+                    </nav>
+                    <div class="st-tool-row">
+                        <div class="st-sort" role="group" aria-label="정렬">
+                            <a th:href="@{/gallery(ctgy=${search.ctgyCd},q=${search.q})}"
+                               th:classappend="${search.sortKey == 'latest'} ? 'active'">최신순</a>
+                            <a th:href="@{/gallery(ctgy=${search.ctgyCd},q=${search.q},sort='popular')}"
+                               th:classappend="${search.sortKey == 'popular'} ? 'active'">인기순</a>
+                        </div>
+                        <form class="st-search" th:action="@{/gallery}" method="get" role="search">
+                            <input type="hidden" name="ctgy" th:value="${search.ctgyCd}">
+                            <input type="hidden" name="sort" th:value="${search.sortKey}">
+                            <input type="search" name="q" th:value="${search.q}" placeholder="제목·내용·댕댕이 이름 검색" maxlength="50" aria-label="검색어">
+                            <button type="submit" aria-label="검색"><i class="fas fa-search"></i></button>
+                        </form>
+                    </div>
+                </div>
+
+                <p class="cm-result" th:if="${search.keywordLike != null}">
+                    '<strong th:text="${search.q}">검색어</strong>' 검색 결과 <span th:text="${result.total}">0</span>건
+                    <a th:href="@{/gallery(ctgy=${search.ctgyCd},sort=${search.sortKey})}">검색 해제</a>
+                </p>
+
+                <div class="st-list">
+                    <article th:each="p : ${result.items}" class="st-card">
+                        <a th:href="@{/gallery/{id}(id=${p.postId})}" class="st-card-link">
+                            <div class="st-card-text">
+                                <div class="st-card-top">
+                                    <span class="st-pill" th:text="${p.categoryEmoji + ' ' + p.categoryLabel}">일상</span>
+                                    <span class="st-read-min" th:text="${p.readMinutes} + '분 읽기'">1분 읽기</span>
+                                </div>
+                                <h2 class="st-card-title" th:text="${p.title}">제목</h2>
+                                <p class="st-card-excerpt" th:text="${p.excerpt}">요약</p>
+                                <div class="st-card-foot">
+                                    <div class="st-byline">
+                                        <span class="st-avatar sm" th:text="${p.writerInitial}">글</span>
+                                        <strong th:text="${p.writerNm}">글쓴이</strong>
+                                        <span th:if="${p.dogNm != null}" class="st-dog" th:text="'🐶 ' + ${p.dogNm}">🐶 콩이</span>
+                                        <span class="st-date" th:text="${p.timeAgo}">방금 전</span>
+                                    </div>
+                                    <div class="st-stats">
+                                        <span title="공감"><i class="far fa-heart"></i> <b th:text="${p.likeCnt}">0</b></span>
+                                        <span title="댓글"><i class="far fa-comment"></i> <b th:text="${p.cmntCnt}">0</b></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="st-card-thumb" th:if="${p.thumbFileId != null}">
+                                <img th:src="@{/files/{id}(id=${p.thumbFileId})}" alt="" loading="lazy">
+                                <span class="st-photo-cnt" th:if="${p.imgCnt > 1}"><i class="far fa-images"></i> <th:block th:text="${p.imgCnt}">3</th:block></span>
+                            </div>
+                        </a>
+                    </article>
+                </div>
+
+                <div class="cm-empty" th:if="${result.total == 0}">
+                    <div class="cm-empty-emoji">📖</div>
+                    <p th:if="${search.keywordLike != null}">검색 결과가 없어요.</p>
+                    <p th:unless="${search.keywordLike != null}">아직 스토리가 없어요. 첫 이야기를 들려주세요!</p>
+                    <a th:href="@{/gallery/write(ctgy=${search.ctgyCd})}" class="cm-btn cm-btn-primary"><i class="fas fa-feather-alt"></i> 스토리 쓰기</a>
+                </div>
+
+                <nav class="cm-pager" th:if="${result.totalPages > 1}" aria-label="페이지">
+                    <a th:if="${result.hasPrev}" th:href="@{/gallery(ctgy=${search.ctgyCd},sort=${search.sortKey},q=${search.q},page=${result.page - 1})}" aria-label="이전 페이지"><i class="fas fa-chevron-left"></i></a>
+                    <a th:each="n : ${result.pageNumbers}" th:href="@{/gallery(ctgy=${search.ctgyCd},sort=${search.sortKey},q=${search.q},page=${n})}"
+                       th:text="${n}" th:classappend="${n == result.page} ? 'active'" th:attr="aria-current=${n == result.page ? 'page' : null}">1</a>
+                    <a th:if="${result.hasNext}" th:href="@{/gallery(ctgy=${search.ctgyCd},sort=${search.sortKey},q=${search.q},page=${result.page + 1})}" aria-label="다음 페이지"><i class="fas fa-chevron-right"></i></a>
+                </nav>
+            </section>
+
+            <aside class="st-aside">
+                <section class="st-box" th:if="${!#lists.isEmpty(popular)}">
+                    <h3>🔥 인기 스토리</h3>
+                    <ol class="st-rank">
+                        <li th:each="p, s : ${popular}">
+                            <a th:href="@{/gallery/{id}(id=${p.postId})}">
+                                <span class="st-rank-no" th:text="${s.count}">1</span>
+                                <span class="st-rank-text">
+                                    <strong th:text="${p.title}">제목</strong>
+                                    <small><th:block th:text="${p.writerNm}">글쓴이</th:block> · ♥ <th:block th:text="${p.likeCnt}">0</th:block></small>
+                                </span>
+                                <img th:if="${p.thumbFileId != null}" th:src="@{/files/{id}(id=${p.thumbFileId})}" alt="" loading="lazy">
+                            </a>
+                        </li>
+                    </ol>
+                </section>
+
+                <section class="st-box">
+                    <h3>📂 카테고리</h3>
+                    <ul class="st-ctgy">
+                        <li th:each="c : ${categories}">
+                            <a th:href="@{/gallery(ctgy=${c.code})}" th:classappend="${search.ctgyCd == c.code} ? 'active'">
+                                <span th:text="${c.emoji + ' ' + c.label}">일상</span>
+                                <b th:text="${counts[c.code]}">0</b>
+                            </a>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="st-box st-cta">
+                    <div class="st-cta-emoji">🐾</div>
+                    <p>우리 댕댕이만의 특별한 하루,<br>사진과 함께 기록해 보세요.</p>
+                    <a th:href="@{/gallery/write}" class="cm-btn cm-btn-primary">스토리 쓰기</a>
+                </section>
+            </aside>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -208,8 +208,8 @@ public class CommunityServiceImpl implements CommunityService {
         mapper.refreshImageCount(postId);
     }
 
-    /** 평평한 댓글 목록 → 원댓글 + 답글(1단계). 지워진 원댓글은 답글이 있을 때만 남긴다 */
-    static List<CmntCommentDbDto> buildCommentTree(List<CmntCommentDbDto> flat) {
+    /** 평평한 댓글 목록 → 원댓글 + 답글(1단계). 지워진 원댓글은 답글이 있을 때만 남긴다 (댕스토리도 같이 씀) */
+    public static List<CmntCommentDbDto> buildCommentTree(List<CmntCommentDbDto> flat) {
         Map<Long, CmntCommentDbDto> roots = new LinkedHashMap<>();
         for (CmntCommentDbDto c : flat) {
             if (c.getParentCmntId() == null) {
