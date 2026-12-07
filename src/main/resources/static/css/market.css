@@ -574,6 +574,48 @@ body:has(.mkt-chat) #chatbotOpenButton { display: none !important; }
 .mkt-photo-add i { font-size: 1.35rem; }
 .mkt-hint { color: #8B95A1; font-size: 0.8rem; margin-top: -0.5rem; }
 .mkt-required { color: #E8590C; font-weight: 700; margin-right: 0.25rem; }
+
+/* AI 로 판매글 쓰기 */
+.mkt-ai {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #F3F0FF, #FFF1E6);
+    border: 1px solid #E5DBFF;
+}
+
+.mkt-ai-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #7048E8, #FF7E36);
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(112, 72, 232, 0.25);
+}
+
+.mkt-ai-btn:disabled { opacity: 0.7; cursor: progress; }
+.mkt-ai.loading .mkt-ai-icon { display: inline-block; animation: mkt-ai-spin 1s linear infinite; }
+@keyframes mkt-ai-spin { to { transform: rotate(360deg); } }
+
+.mkt-ai-msg { margin: 0; font-size: 0.82rem; color: #5F6B7A; line-height: 1.45; }
+.mkt-ai-msg.ok { color: #5F3DC4; font-weight: 600; }
+.mkt-ai-msg.warn { color: #C92A2A; font-weight: 600; }
+
+@media (max-width: 480px) {
+    .mkt-ai { flex-direction: column; align-items: stretch; }
+    .mkt-ai-btn { justify-content: center; }
+}
 .mkt-form-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
 .mkt-alert {

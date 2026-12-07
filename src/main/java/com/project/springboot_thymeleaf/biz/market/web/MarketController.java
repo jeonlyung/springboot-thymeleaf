@@ -5,6 +5,7 @@ import com.project.springboot_thymeleaf.biz.market.dto.MktItemDetailResDto;
 import com.project.springboot_thymeleaf.biz.market.dto.MktItemSaveReqDto;
 import com.project.springboot_thymeleaf.biz.market.dto.MktListReqDto;
 import com.project.springboot_thymeleaf.biz.market.dto.TradeStatus;
+import com.project.springboot_thymeleaf.biz.market.service.MarketAiService;
 import com.project.springboot_thymeleaf.biz.market.service.MarketChatService;
 import com.project.springboot_thymeleaf.biz.market.service.MarketService;
 import com.project.springboot_thymeleaf.global.web.LoginUser;
@@ -44,6 +45,13 @@ public class MarketController {
 
     private final MarketService marketService;
     private final MarketChatService chatService;
+    private final MarketAiService marketAiService;
+
+    /** 글쓰기 화면의 "AI 로 판매글 쓰기" 버튼 표시 여부 (MARKET_AI_ENABLED) */
+    @ModelAttribute("aiEnabled")
+    public boolean aiEnabled() {
+        return marketAiService.isEnabled();
+    }
 
     /** 화면에서 "내 글/내 댓글" 판별용 (수정·삭제 버튼 표시) */
     @ModelAttribute("meId")

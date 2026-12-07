@@ -34,6 +34,17 @@
             </div>
             <p class="mkt-hint"><b class="mkt-required">사진 필수</b> 1장 이상 올려 주세요. 첫 번째 사진이 대표 사진이 돼요. JPG·PNG·GIF·WEBP, 1장당 10MB까지</p>
 
+            <!-- AI 로 판매글 쓰기 (MARKET_AI_ENABLED=true 일 때만) -->
+            <div class="mkt-ai" th:if="${aiEnabled}" th:attr="data-url=@{/market/ai/draft}">
+                <button type="button" class="mkt-ai-btn" id="mktAiBtn">
+                    <span class="mkt-ai-icon">✨</span>
+                    <span class="mkt-ai-label">AI 로 판매글 쓰기</span>
+                </button>
+                <p class="mkt-ai-msg" id="mktAiMsg" role="status" aria-live="polite">
+                    사진을 올리고 누르면 AI 가 제목·설명·카테고리·가격을 채워 줘요. 제목 칸에 물건 이름을 먼저 적으면 더 정확해요.
+                </p>
+            </div>
+
             <label class="mkt-field">
                 <span>제목</span>
                 <input type="text" th:field="*{title}" minlength="2" maxlength="60" required placeholder="예: 소형견 하네스 S사이즈 (한 번 사용)">

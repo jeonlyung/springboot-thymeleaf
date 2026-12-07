@@ -10,7 +10,92 @@ document.addEventListener('DOMContentLoaded', () => {
     initMktConfirm();
     initMktPrice();
     initMktPhotos();
+    initMktAi();
 });
+
+// AI 로 판매글 쓰기: 올린 사진(앞에서 3장)을 서버로 보내 초안을 받아 빈칸을 채운다.
+// 서버가 MARKET_AI_ENABLED=false 면 버튼 자체가 그려지지 않는다.
+function initMktAi() {
+    const wrap = document.querySelector('.mkt-ai');
+    const btn = document.getElementById('mktAiBtn');
+    const box = document.querySelector('.mkt-photos');
+    if (!wrap || !btn || !box) return;
+    const msg = document.getElementById('mktAiMsg');
+    const form = box.closest('form');
+    const field = (name) => form.querySelector('[name="' + name + '"]');
+    const say = (text, kind) => {
+        msg.textContent = text;
+        msg.className = 'mkt-ai-msg' + (kind ? ' ' + kind : '');
+    };
+
+    // 화면 순서대로 사진 파일을 모은다. 수정 화면의 기존 사진은 /files/{id} 에서 받아 온다
+    async function collectPhotos(limit) {
+        const files = [];
+        for (const tile of box.querySelectorAll('.mkt-photo')) {
+            if (files.length >= limit) break;
+            const input = tile.querySelector('input[type=file]');
+            if (input && input.files.length) {
+                files.push(input.files[0]);
+                continue;
+            }
+            const img = tile.querySelector('img');
+            if (img && img.src) {
+                const r = await fetch(img.src);
+                if (r.ok) files.push(new File([await r.blob()], 'photo.jpg', { type: r.headers.get('Content-Type') || 'image/jpeg' }));
+            }
+        }
+        return files;
+    }
+
+    btn.addEventListener('click', async () => {
+        const photos = await collectPhotos(3);
+        if (!photos.length) {
+            say('사진을 먼저 1장 이상 올려 주세요.', 'warn');
+            return;
+        }
+        const title = field('title');
+        const cnts = field('cnts');
+        if ((title.value.trim() && cnts.value.trim())
+            && !window.confirm('지금 적은 제목·설명을 AI 초안으로 바꿀까요?')) {
+            return;
+        }
+        const fd = new FormData();
+        photos.forEach(f => fd.append('images', f));
+        fd.append('hint', title.value.trim());
+
+        btn.disabled = true;
+        wrap.classList.add('loading');
+        say('AI 가 사진을 보고 있어요… (최대 수십 초 걸릴 수 있어요)');
+        try {
+            const res = await fetch(wrap.dataset.url, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'AI 가 지금 응답하지 않아요.');
+            applyDraft(data);
+            if (data.degraded) say('AI 가 사진을 충분히 읽지 못해 기본 틀만 채웠어요. 내용을 직접 다듬어 주세요.', 'warn');
+            else if (data.mock) say('테스트 모드 초안이에요 (AI 모델 연결 전). 내용을 확인하고 고쳐 주세요.', 'ok');
+            else say('AI 초안을 채웠어요. 사진과 다른 부분이 없는지 꼭 확인하고 고쳐 주세요.', 'ok');
+        } catch (e) {
+            say(e.message, 'warn');
+        } finally {
+            btn.disabled = false;
+            wrap.classList.remove('loading');
+        }
+    });
+
+    function applyDraft(d) {
+        const set = (el, v) => { if (el && v) { el.value = v; el.dispatchEvent(new Event('input')); } };
+        set(field('title'), d.title);
+        set(field('cnts'), d.cnts);
+        const ctgy = field('ctgyCd');
+        if (ctgy && d.ctgyCd) ctgy.value = d.ctgyCd;
+        if (d.price != null) {
+            const share = d.price === 0;
+            const radio = form.querySelector('input[name=share][value="' + share + '"]');
+            if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
+            if (!share) set(field('price'), String(d.price));
+        }
+    }
+}
 
 // 더 보기: 서버가 같은 카드 조각(HTML)을 내려주면 목록 끝에 붙인다
 function initMktMore() {
