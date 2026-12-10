@@ -189,7 +189,7 @@ server:
 market:
   ai:
     enabled: ${MARKET_AI_ENABLED:false}
-    base-url: ${AI_CORE_BASE_URL:http://localhost:8000}
+    base-url: ${AI_CORE_BASE_URL:http://localhost:8010}
     api-key: ${AI_CORE_API_KEY:}
     max-images: 3
     image-max-side: 1024
@@ -199,9 +199,15 @@ market:
 # 챗봇 ↔ ai-serving(라우터) 연동. 키는 환경변수로만 주입한다.
 chatbot:
   enabled: ${CHATBOT_ENABLED:true}
-  # 어떤 LLM 에 붙을지: openai = ai-serving/Ollama/vLLM 같은 자체 구축(OpenAI 호환), claude = Anthropic API(외부)
-  # 바꿀 때는 CHATBOT_PROVIDER 환경변수만 바꾸고 재기동하면 된다.
+  # 어디에 붙을지 (CHATBOT_PROVIDER 환경변수만 바꾸고 재기동)
+  #   aicore = ai-core 워크플로우(dangdang_chat): 서비스 문서 검색 + 근거 답변 + 개인정보 마스킹 + 이력 (권장)
+  #   openai = ai-serving/Ollama/vLLM 같은 OpenAI 호환 서버에 직접
+  #   claude = Anthropic API(외부)
   provider: ${CHATBOT_PROVIDER:openai}
+  # 아래 세 줄은 provider=aicore 일 때 쓴다. 주소·토큰은 중고장터 AI 와 같은 값을 공유한다
+  ai-core-base-url: ${AI_CORE_BASE_URL:http://localhost:8010}
+  ai-core-api-key: ${AI_CORE_API_KEY:}
+  ai-core-workflow: ${CHATBOT_WORKFLOW:dangdang_chat}
   # 아래 두 줄은 provider=claude 일 때만 쓴다. 키는 절대 여기 적지 말고 환경변수로만 넣을 것
   anthropic-api-key: ${ANTHROPIC_API_KEY:}
   anthropic-model: ${ANTHROPIC_MODEL:claude-haiku-5-5}

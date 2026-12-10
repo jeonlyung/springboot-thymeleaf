@@ -20,6 +20,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.SynchronousSink;
 import reactor.core.scheduler.Schedulers;
 import reactor.netty.http.client.HttpClient;
 
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -65,6 +67,8 @@ public class ChatbotServiceImpl implements ChatbotService {
     private final WebClient client;
     /** Claude 호출용. provider=claude 이고 API 키가 있을 때만 만든다(그 외엔 null). */
     private final AnthropicClient claude;
+    /** ai-core 호출용. provider=aicore 일 때만 쓴다. */
+    private final WebClient aiCore;
     /** IP 별 호출 횟수. 서버 메모리에만 있어서 서버가 여러 대면 대수만큼 한도가 늘어난다(그때는 Redis 로 옮길 것) */
     private final ConcurrentHashMap<String, RateWindow> rateWindows = new ConcurrentHashMap<>();
 
@@ -81,13 +85,22 @@ public class ChatbotServiceImpl implements ChatbotService {
         // 아래는 기존 openai 호환 쪽 설정. 연결 타임아웃만 짧게(3초) 줘서 서버가 죽어 있을 때 빨리 실패하게 함
         HttpClient http = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, props.getConnectTimeoutMs());
-        WebClient.Builder b = builder
+        WebClient.Builder b = builder.clone()
                 .baseUrl(props.getBaseUrl())
                 .clientConnector(new ReactorClientHttpConnector(http));
         if (props.getApiKey() != null && !props.getApiKey().isBlank()) {
             b.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + props.getApiKey());
         }
         this.client = b.build();
+
+        // ai-core 호출용 (provider=aicore). 주소·토큰이 openai 쪽과 달라서 클라이언트를 따로 둔다
+        WebClient.Builder ab = builder.clone()
+                .baseUrl(props.getAiCoreBaseUrl() == null ? "" : props.getAiCoreBaseUrl().replaceAll("/+$", ""))
+                .clientConnector(new ReactorClientHttpConnector(http));
+        if (props.getAiCoreApiKey() != null && !props.getAiCoreApiKey().isBlank()) {
+            ab.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + props.getAiCoreApiKey());
+        }
+        this.aiCore = ab.build();
     }
 
     @Override
@@ -170,7 +183,82 @@ public class ChatbotServiceImpl implements ChatbotService {
      */
     @Override
     public Flux<String> stream(List<ChatbotMessageDto> history) {
+        if (isAiCore()) return streamAiCore(history);
         return isClaude() ? streamClaude(history) : streamOpenAi(history);
+    }
+
+    private boolean isAiCore() {
+        return "aicore".equalsIgnoreCase(props.getProvider());
+    }
+
+    /**
+     * ai-core 요청 본문. 이번 질문은 question, 그 앞 대화는 history 로 보낸다.
+     * 대화 이력은 브라우저가 들고 있으므로 ai-core 에는 저장하지 않게 history 를 같이 넘긴다(ai-core 규칙).
+     * 시스템 프롬프트는 보내지 않는다. ai-core 의 prompts/chatbot.yaml 이 맡는다.
+     */
+    public Map<String, Object> buildAiCoreBody(List<ChatbotMessageDto> history) {
+        ChatbotMessageDto last = history.get(history.size() - 1);
+        List<Map<String, String>> prev = new ArrayList<>();
+        for (ChatbotMessageDto m : history.subList(0, history.size() - 1)) {
+            prev.add(Map.of("role", m.getRole(), "content", m.getContent()));
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("question", last.getContent());
+        body.put("workflow", props.getAiCoreWorkflow());
+        body.put("session_id", "dangdang-chatbot");
+        body.put("history", prev);
+        return body;
+    }
+
+    /**
+     * ai-core 의 /v1/chat/stream(SSE) 호출.
+     * 이벤트 중 token 은 글자 조각으로 바로 흘려보내고, 토큰이 하나도 없었으면(예: "자료 없음" 안내처럼 모델을 안 부른 경우)
+     * 마지막 final 응답의 answer 를 한 번에 보낸다. step·citations 같은 진행 이벤트는 화면에 필요 없어 버린다.
+     */
+    Flux<String> streamAiCore(List<ChatbotMessageDto> history) {
+        return Flux.defer(() -> {
+            AtomicBoolean gotToken = new AtomicBoolean(false);
+            return aiCore.post()
+                    .uri("/v1/chat/stream")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.TEXT_EVENT_STREAM)
+                    .bodyValue(buildAiCoreBody(history))
+                    .retrieve()
+                    .bodyToFlux(String.class)
+                    .timeout(Duration.ofSeconds(props.getResponseTimeoutSeconds()))
+                    .takeWhile(data -> !"[DONE]".equals(data.strip()))
+                    .handle((String data, SynchronousSink<String> sink) -> {
+                        JsonNode ev;
+                        try {
+                            ev = mapper.readTree(data);
+                        } catch (Exception e) {
+                            return;   // JSON 이 아닌 조각은 무시
+                        }
+                        switch (ev.path("type").asText()) {
+                            case "token" -> {
+                                String t = ev.path("text").asText("");
+                                if (!t.isEmpty()) {
+                                    gotToken.set(true);
+                                    sink.next(t);
+                                }
+                            }
+                            case "final" -> {
+                                String answer = ev.path("response").path("answer").asText("");
+                                if (!gotToken.get() && !answer.isEmpty()) sink.next(answer);
+                            }
+                            case "error" -> sink.error(new IllegalStateException("ai-core 실행 오류"));
+                            default -> { }
+                        }
+                    })
+                    .onErrorMap(e -> {
+                        if (e instanceof WebClientResponseException w) {
+                            log.warn("[ChatbotService] ai-core 응답 오류 status={}", w.getStatusCode().value());
+                        } else {
+                            log.warn("[ChatbotService] ai-core 호출 실패: {}", e.toString());
+                        }
+                        return e instanceof ChatUpstreamException ? e : new ChatUpstreamException(e);
+                    });
+        });
     }
 
     /**

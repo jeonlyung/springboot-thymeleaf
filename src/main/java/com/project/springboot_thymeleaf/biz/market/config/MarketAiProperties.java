@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "market.ai")
 public class MarketAiProperties {
     private boolean enabled = false;
-    /** ai-core 주소 (끝에 /v1 없이). 예: http://localhost:8000 */
-    private String baseUrl = "http://localhost:8000";
+    /** ai-core 주소 (끝에 /v1 없이). 예: http://localhost:8010 */
+    private String baseUrl = "http://localhost:8010";
     /** ai-core 서비스 계정 토큰. 비어 있으면 Authorization 헤더를 보내지 않는다 */
     private String apiKey = "";
     /** ai-core 로 보낼 사진 수 (앞에서부터) */

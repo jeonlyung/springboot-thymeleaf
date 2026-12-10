@@ -19,9 +19,17 @@ public class ChatbotProperties {
      * 어디에 질문을 보낼지.
      *   openai : OpenAI 호환 서버(ai-serving, Ollama, vLLM 등 직접 띄우는 쪽). 아래 baseUrl/apiKey/model 을 쓴다.
      *   claude : Anthropic API(외부). 아래 anthropicApiKey/anthropicModel 을 쓴다.
-     * 값이 openai 도 claude 도 아니면 openai 로 동작한다.
+     *   aicore : ai-core 워크플로우. 서비스 문서를 검색해 근거로 답하고, 개인정보 마스킹·이력은 ai-core 가 맡는다.
+     *            아래 aiCoreBaseUrl/aiCoreApiKey/aiCoreWorkflow 를 쓰고, 시스템 프롬프트는 ai-core(prompts/chatbot.yaml)에 있다.
+     * 값이 셋 다 아니면 openai 로 동작한다.
      */
     private String provider = "openai";
+    /** ai-core 주소 (끝에 /v1 없이) */
+    private String aiCoreBaseUrl = "http://localhost:8010";
+    /** ai-core 서비스 계정 토큰 (AI_CORE_API_KEY). 비어 있으면 Authorization 헤더를 보내지 않는다 */
+    private String aiCoreApiKey = "";
+    /** ai-core 에서 실행할 워크플로우 */
+    private String aiCoreWorkflow = "dangdang_chat";
     /** provider=claude 일 때만 쓰는 API 키. 코드/yml 에 직접 적지 말고 환경변수(ANTHROPIC_API_KEY)로만 넣는다. */
     private String anthropicApiKey = "";
     /**
