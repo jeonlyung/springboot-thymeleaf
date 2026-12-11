@@ -191,9 +191,10 @@ market:
     enabled: ${MARKET_AI_ENABLED:false}
     base-url: ${AI_CORE_BASE_URL:http://localhost:8010}
     api-key: ${AI_CORE_API_KEY:}
-    max-images: 3
+    # 사진 1장을 CPU 로 읽는 데 약 50초 걸린다(GPU 면 수 초). 장수를 늘리면 장당 그만큼 느려진다
+    max-images: ${MARKET_AI_MAX_IMAGES:1}
     image-max-side: 1024
-    response-timeout-seconds: 40
+    response-timeout-seconds: ${MARKET_AI_TIMEOUT_SECONDS:120}
     rate-limit-per-minute: 6
 
 # 챗봇 ↔ ai-serving(라우터) 연동. 키는 환경변수로만 주입한다.

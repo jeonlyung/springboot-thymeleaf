@@ -74,6 +74,11 @@ public class MarketAiServiceImpl implements MarketAiService {
     }
 
     @Override
+    public int maxImages() {
+        return Math.max(1, props.getMaxImages());
+    }
+
+    @Override
     public MktAiDraftResDto draft(List<MultipartFile> images, String hint, LoginUser user) {
         if (!props.isEnabled()) {
             throw new MarketAiException(HttpStatus.NOT_FOUND, "AI 글쓰기가 꺼져 있어요.");

@@ -53,6 +53,11 @@ public class MarketController {
         return marketAiService.isEnabled();
     }
 
+    @ModelAttribute("aiMaxImages")
+    public int aiMaxImages() {
+        return marketAiService.maxImages();
+    }
+
     /** 화면에서 "내 글/내 댓글" 판별용 (수정·삭제 버튼 표시) */
     @ModelAttribute("meId")
     public String meId() {

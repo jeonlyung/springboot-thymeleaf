@@ -24,12 +24,13 @@ public class MarketAiProperties {
     private String baseUrl = "http://localhost:8010";
     /** ai-core 서비스 계정 토큰. 비어 있으면 Authorization 헤더를 보내지 않는다 */
     private String apiKey = "";
-    /** ai-core 로 보낼 사진 수 (앞에서부터) */
-    private int maxImages = 3;
+    /** ai-core 로 보낼 사진 수 (앞에서부터). CPU 모델은 장당 수십 초라 기본 1장 */
+    private int maxImages = 1;
     /** 보내기 전에 줄이는 긴 변(px). 모델은 큰 사진이 필요 없고 전송량만 는다 */
     private int imageMaxSide = 1024;
     private int connectTimeoutMs = 3000;
-    private int responseTimeoutSeconds = 40;
+    /** CPU 모델은 사진 1장에 약 50초, 처음 호출(모델 로딩)은 더 걸린다 */
+    private int responseTimeoutSeconds = 120;
     /** 사용자당 분당 요청 수 */
     private int rateLimitPerMinute = 6;
 }

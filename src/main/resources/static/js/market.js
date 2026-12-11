@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initMktAi();
 });
 
-// AI 로 판매글 쓰기: 올린 사진(앞에서 3장)을 서버로 보내 초안을 받아 빈칸을 채운다.
+// AI 로 판매글 쓰기: 올린 사진(앞에서 data-max-images 장)을 서버로 보내 초안을 받아 빈칸을 채운다.
 // 서버가 MARKET_AI_ENABLED=false 면 버튼 자체가 그려지지 않는다.
 function initMktAi() {
     const wrap = document.querySelector('.mkt-ai');
@@ -48,7 +48,7 @@ function initMktAi() {
     }
 
     btn.addEventListener('click', async () => {
-        const photos = await collectPhotos(3);
+        const photos = await collectPhotos(Number(wrap.dataset.maxImages || 1));
         if (!photos.length) {
             say('사진을 먼저 1장 이상 올려 주세요.', 'warn');
             return;
@@ -65,7 +65,7 @@ function initMktAi() {
 
         btn.disabled = true;
         wrap.classList.add('loading');
-        say('AI 가 사진을 보고 있어요… (최대 수십 초 걸릴 수 있어요)');
+        say('AI 가 사진을 보고 있어요… (1분 정도 걸릴 수 있어요)');
         try {
             const res = await fetch(wrap.dataset.url, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
             const data = await res.json().catch(() => ({}));

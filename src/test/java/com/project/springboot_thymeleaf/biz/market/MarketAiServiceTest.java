@@ -65,7 +65,17 @@ class MarketAiServiceTest {
         p.setApiKey(key);
         p.setResponseTimeoutSeconds(5);
         p.setRateLimitPerMinute(3);
+        p.setMaxImages(3);
         return new MarketAiServiceImpl(p, WebClient.builder());
+    }
+
+    @Test
+    void defaultsSuitCpuModel() {
+        MarketAiProperties p = new MarketAiProperties();
+        assertEquals(1, p.getMaxImages());               // CPU 모델은 사진 1장에 약 50초
+        assertEquals(120, p.getResponseTimeoutSeconds());
+        p.setMaxImages(0);
+        assertEquals(1, new MarketAiServiceImpl(p, WebClient.builder()).maxImages());   // 0 이하로 설정해도 1장
     }
 
     private static MultipartFile png(int w, int h) throws IOException {
