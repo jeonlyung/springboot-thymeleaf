@@ -71,9 +71,12 @@ function initMktAi() {
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.message || 'AI 가 지금 응답하지 않아요.');
             applyDraft(data);
-            if (data.degraded) say('AI 가 사진을 충분히 읽지 못해 기본 틀만 채웠어요. 내용을 직접 다듬어 주세요.', 'warn');
-            else if (data.mock) say('테스트 모드 초안이에요 (AI 모델 연결 전). 내용을 확인하고 고쳐 주세요.', 'ok');
-            else say('AI 초안을 채웠어요. 사진과 다른 부분이 없는지 꼭 확인하고 고쳐 주세요.', 'ok');
+            const won = n => Number(n).toLocaleString('ko-KR') + '원';
+            const range = data.priceSource === 'ml' && data.priceMin != null
+                ? ' 추천 가격은 비슷한 상품 시세 기준 ' + won(data.priceMin) + '~' + won(data.priceMax) + '이에요.' : '';
+            if (data.degraded) say('AI 가 사진을 충분히 읽지 못해 기본 틀만 채웠어요. 내용을 직접 다듬어 주세요.' + range, 'warn');
+            else if (data.mock) say('테스트 모드 초안이에요 (AI 모델 연결 전). 내용을 확인하고 고쳐 주세요.' + range, 'ok');
+            else say('AI 초안을 채웠어요. 사진과 다른 부분이 없는지 꼭 확인하고 고쳐 주세요.' + range, 'ok');
         } catch (e) {
             say(e.message, 'warn');
         } finally {
@@ -84,6 +87,8 @@ function initMktAi() {
 
     function applyDraft(d) {
         const set = (el, v) => { if (el && v) { el.value = v; el.dispatchEvent(new Event('input')); } };
+        const draftId = document.getElementById('mktAiDraftId');
+        if (draftId) draftId.value = d.requestId || '';
         set(field('title'), d.title);
         set(field('cnts'), d.cnts);
         const ctgy = field('ctgyCd');
