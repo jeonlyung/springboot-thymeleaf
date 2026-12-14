@@ -10,6 +10,7 @@ import com.project.springboot_thymeleaf.biz.market.dto.MktItemSaveReqDto;
 import com.project.springboot_thymeleaf.biz.market.dto.MktListReqDto;
 import com.project.springboot_thymeleaf.biz.market.dto.TradeStatus;
 import com.project.springboot_thymeleaf.biz.market.mapper.MarketMapper;
+import com.project.springboot_thymeleaf.biz.market.service.MarketAiFeedbackService;
 import com.project.springboot_thymeleaf.biz.market.service.MarketService;
 import com.project.springboot_thymeleaf.global.web.LoginUser;
 import com.project.springboot_thymeleaf.global.web.ViewCountGuard;
@@ -38,6 +39,7 @@ public class MarketServiceImpl implements MarketService {
     private final MarketMapper mapper;
     private final FileStorageService fileStorageService;
     private final ViewCountGuard viewCountGuard;
+    private final MarketAiFeedbackService aiFeedback;
 
     @Override
     public Slice list(MktListReqDto req) {
@@ -100,6 +102,7 @@ public class MarketServiceImpl implements MarketService {
         }
         mapper.insertItem(item);
         saveImages(item.getItemId(), files.stream().map(FileDbDto::getFileId).toList(), user);
+        aiFeedback.posted(item, form.getAiDraftId());
         return item.getItemId();
     }
 
@@ -125,6 +128,7 @@ public class MarketServiceImpl implements MarketService {
         List<Long> all = new ArrayList<>(keep);
         added.forEach(f -> all.add(f.getFileId()));
         saveImages(itemId, all, user);
+        aiFeedback.updated(item);
     }
 
     @Override
@@ -132,6 +136,7 @@ public class MarketServiceImpl implements MarketService {
     public void delete(Long itemId, LoginUser user) {
         findOwnedOr403(itemId, user);
         mapper.deleteItem(itemId, user.usrId());
+        aiFeedback.deleted(itemId);
     }
 
     @Override
@@ -156,7 +161,7 @@ public class MarketServiceImpl implements MarketService {
     @Override
     @Transactional
     public void changeStatus(Long itemId, String status, String buyerId, LoginUser user) {
-        findOwnedOr403(itemId, user);
+        MktItemDbDto current = findOwnedOr403(itemId, user);
         TradeStatus s = TradeStatus.of(status);
         if (s == null) {
             throw new IllegalArgumentException("거래 상태가 올바르지 않아요.");
@@ -171,6 +176,7 @@ public class MarketServiceImpl implements MarketService {
             buyer = buyerId;
         }
         mapper.updateTradeStatus(itemId, user.usrId(), s.name(), buyer);
+        aiFeedback.statusChanged(current, TradeStatus.of(current.getTradeStatCd()), s);
     }
 
     @Override

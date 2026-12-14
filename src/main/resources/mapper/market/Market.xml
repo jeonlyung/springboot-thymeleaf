@@ -49,6 +49,15 @@
          LIMIT #{fetchSize} OFFSET #{offset}
     </select>
 
+    <!-- ai-core 학습 데이터용 (MARKET_AI_BACKFILL). 판매자 정보는 보내지 않는다 -->
+    <select id="selectItemsForAi" resultType="MktItemDbDto">
+        SELECT /* selectItemsForAi */
+               I.ITEM_ID, I.CTGY_CD, I.TITLE, I.PRICE, I.TRADE_STAT_CD
+          FROM TB_MKT_ITEM_M I
+         WHERE I.USE_YN = 'Y'
+         ORDER BY I.ITEM_ID
+    </select>
+
     <select id="selectItem" resultType="MktItemDbDto">
         SELECT /* selectItem */
                <include refid="itemColumns"/>

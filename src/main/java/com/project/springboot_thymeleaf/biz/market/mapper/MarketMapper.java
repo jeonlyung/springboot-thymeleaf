@@ -16,6 +16,9 @@ public interface MarketMapper {
     // 상품 ---------------------------------------------------------------
     List<MktItemDbDto> selectItemList(MktListReqDto req);
 
+    /** ai-core 학습 데이터용: 삭제되지 않은 모든 글 (ID·카테고리·제목·가격·거래상태만) */
+    List<MktItemDbDto> selectItemsForAi();
+
     MktItemDbDto selectItem(@Param("itemId") Long itemId);
 
     int insertItem(MktItemDbDto item);

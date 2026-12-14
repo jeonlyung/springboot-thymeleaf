@@ -23,4 +23,6 @@ public class MktItemSaveReqDto {
     private String regionNm;
     private List<MultipartFile> images = new ArrayList<>();
     private List<Long> keepFileIds = new ArrayList<>();
+    /** AI 초안을 받아 쓴 글이면 그 초안 ID (화면이 채워 보낸다). ai-core 가 초안과 실제 글을 맞춰 학습한다 */
+    private String aiDraftId;
 }

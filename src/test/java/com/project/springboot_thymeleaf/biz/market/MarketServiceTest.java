@@ -6,7 +6,9 @@ import com.project.springboot_thymeleaf.biz.market.dto.MktChatMsgDbDto;
 import com.project.springboot_thymeleaf.biz.market.dto.MktChatRoomDbDto;
 import com.project.springboot_thymeleaf.biz.market.dto.MktItemDbDto;
 import com.project.springboot_thymeleaf.biz.market.dto.MktItemSaveReqDto;
+import com.project.springboot_thymeleaf.biz.market.dto.TradeStatus;
 import com.project.springboot_thymeleaf.biz.market.mapper.MarketMapper;
+import com.project.springboot_thymeleaf.biz.market.service.MarketAiFeedbackService;
 import com.project.springboot_thymeleaf.biz.market.service.impl.MarketChatServiceImpl;
 import com.project.springboot_thymeleaf.biz.market.service.impl.MarketServiceImpl;
 import com.project.springboot_thymeleaf.global.web.LoginUser;
@@ -30,6 +32,7 @@ class MarketServiceTest {
     private MarketMapper mapper;
     private FileStorageService files;
     private MarketServiceImpl svc;
+    private MarketAiFeedbackService aiFeedback;
     private MarketChatServiceImpl chat;
     private final LoginUser seller = new LoginUser("seller@test.com", "판매자");
     private final LoginUser buyer = new LoginUser("buyer@test.com", "구매자");
@@ -39,7 +42,8 @@ class MarketServiceTest {
     void setUp() {
         mapper = mock(MarketMapper.class);
         files = mock(FileStorageService.class);
-        svc = new MarketServiceImpl(mapper, files, new ViewCountGuard());
+        aiFeedback = mock(MarketAiFeedbackService.class);
+        svc = new MarketServiceImpl(mapper, files, new ViewCountGuard(), aiFeedback);
         chat = new MarketChatServiceImpl(mapper);
         when(mapper.selectItem(1L)).thenReturn(MktItemDbDto.builder().itemId(1L).sellerId(seller.usrId())
                 .sellerNm("판매자").title("하네스").price(10000).tradeStatCd("SALE")
@@ -106,6 +110,8 @@ class MarketServiceTest {
         assertThrows(IllegalArgumentException.class, () -> svc.changeStatus(1L, "SOLD", stranger.usrId(), seller));
         svc.changeStatus(1L, "SOLD", buyer.usrId(), seller);
         verify(mapper).updateTradeStatus(1L, seller.usrId(), "SOLD", buyer.usrId());
+        // 거래완료는 ai-core 학습 데이터로 알린다 (판매중 → 거래완료)
+        verify(aiFeedback).statusChanged(argThat(i -> i.getItemId() == 1L), eq(TradeStatus.SALE), eq(TradeStatus.SOLD));
         assertThrows(IllegalArgumentException.class, () -> svc.changeStatus(1L, "WHATEVER", null, seller));
     }
 
