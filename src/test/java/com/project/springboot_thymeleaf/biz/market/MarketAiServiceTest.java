@@ -137,6 +137,31 @@ class MarketAiServiceTest {
     }
 
     @Test
+    void readsMlFieldsAndDraftId() throws IOException {
+        reply = """
+                {"request_id":"a1b2c3d4e5f6","title":"니트 조끼","content":"x","category":"WEAR","price":14000,
+                 "price_range":[12000,16000],"price_source":"ml","category_source":"ml"}""";
+        MktAiDraftResDto d = svc(true, "").draft(List.of(png(10, 10)), null, user);
+        assertEquals("a1b2c3d4e5f6", d.requestId());
+        assertEquals(12000, d.priceMin());
+        assertEquals(16000, d.priceMax());
+        assertEquals("ml", d.priceSource());
+        assertEquals("ml", d.ctgySource());
+    }
+
+    @Test
+    void dropsOddMlFields() throws IOException {
+        reply = """
+                {"request_id":"<script>","title":"t","content":"x","category":"WEAR","price":1000,
+                 "price_range":[5000,100],"price_source":"hack","category_source":null}""";
+        MktAiDraftResDto d = svc(true, "").draft(List.of(png(10, 10)), null, user);
+        assertNull(d.requestId());              // 형식이 다른 ID 는 버린다 (폼으로 되돌아가는 값)
+        assertNull(d.priceMin());               // 하한 > 상한 이면 범위를 버린다
+        assertNull(d.priceSource());
+        assertNull(d.ctgySource());
+    }
+
+    @Test
     void rejectsNonImagesAndEmpty() {
         MarketAiServiceImpl s = svc(true, "");
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(MarketAiException.class,

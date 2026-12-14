@@ -177,18 +177,46 @@ public class MarketAiServiceImpl implements MarketAiService {
         String title = text(res, "title");
         String cnts = text(res, "content");
         MarketCategory c = MarketCategory.of(text(res, "category"));
-        Integer price = null;
-        JsonNode p = res.get("price");
-        if (p != null && p.isNumber() && p.asLong() >= 0 && p.asLong() <= 100_000_000L) {
-            price = p.asInt();
+        Integer price = price(res.get("price"));
+        Integer min = null;
+        Integer max = null;
+        JsonNode range = res.get("price_range");
+        if (range != null && range.isArray() && range.size() == 2) {
+            min = price(range.get(0));
+            max = price(range.get(1));
+            if (min == null || max == null || min > max) {
+                min = max = null;
+            }
         }
+        String rid = text(res, "request_id");
         return new MktAiDraftResDto(
                 title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX) : title,
                 cnts.length() > CONTENT_MAX ? cnts.substring(0, CONTENT_MAX) : cnts,
                 (c == null ? MarketCategory.ETC : c).getCode(),
                 price,
                 res.path("mock").asBoolean(false),
-                res.path("degraded").asBoolean(false));
+                res.path("degraded").asBoolean(false),
+                DRAFT_ID.matcher(rid).matches() ? rid : null,
+                min, max,
+                oneOf(text(res, "price_source"), "ml", "llm"),
+                oneOf(text(res, "category_source"), "ml", "llm"));
+    }
+
+    /** ai-core 초안 ID 형식 (화면 → 글 등록 폼으로 돌아오는 값이라 형식을 묶어 둔다) */
+    public static final java.util.regex.Pattern DRAFT_ID = java.util.regex.Pattern.compile("^[0-9a-f]{8,32}$");
+
+    private static Integer price(JsonNode p) {
+        if (p != null && p.isNumber() && p.asLong() >= 0 && p.asLong() <= 100_000_000L) {
+            return p.asInt();
+        }
+        return null;
+    }
+
+    private static String oneOf(String v, String... allowed) {
+        for (String a : allowed) {
+            if (a.equals(v)) return a;
+        }
+        return null;
     }
 
     private static String text(JsonNode n, String field) {
